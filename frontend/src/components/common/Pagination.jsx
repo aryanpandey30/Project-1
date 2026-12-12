@@ -1,29 +1,58 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+const Pagination = ({
+  currentPage,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
+}) => {
   if (totalPages <= 1) return null;
 
+  const startItem = totalItems ? (currentPage - 1) * pageSize + 1 : null;
+  const endItem = totalItems ? Math.min(currentPage * pageSize, totalItems) : null;
+
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-slate-200 sm:px-6">
-      <div className="text-sm text-slate-600">
-        Page <span className="font-semibold text-slate-900">{currentPage}</span> of{" "}
-        <span className="font-semibold text-slate-900">{totalPages}</span>
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-[#0D1222]/80 border-t border-white/[0.075]">
+      <div className="text-xs text-[#9BA6BD] tabular-nums">
+        {totalItems ? (
+          <>
+            Showing <span className="font-semibold text-[#F4F5FF]">{startItem}</span>–
+            <span className="font-semibold text-[#F4F5FF]">{endItem}</span> of{" "}
+            <span className="font-semibold text-[#F4F5FF]">{totalItems}</span>
+          </>
+        ) : (
+          <>
+            Page <span className="font-semibold text-[#F4F5FF]">{currentPage}</span> of{" "}
+            <span className="font-semibold text-[#F4F5FF]">{totalPages}</span>
+          </>
+        )}
       </div>
-      <div className="flex items-center space-x-2">
+
+      <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="inline-flex items-center px-3 py-1.5 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#131A2B] hover:bg-[#192238] border border-white/[0.085] rounded-[9px] text-xs font-medium text-[#F4F5FF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
-          <ChevronLeft size={16} className="mr-1" /> Prev
+          <ChevronLeft size={14} />
+          <span>Prev</span>
         </button>
+
+        <span className="px-2.5 py-1 text-xs font-mono text-[#9BA6BD] tabular-nums">
+          {currentPage} / {totalPages}
+        </span>
+
         <button
+          type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="inline-flex items-center px-3 py-1.5 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#131A2B] hover:bg-[#192238] border border-white/[0.085] rounded-[9px] text-xs font-medium text-[#F4F5FF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
-          Next <ChevronRight size={16} className="ml-1" />
+          <span>Next</span>
+          <ChevronRight size={14} />
         </button>
       </div>
     </div>

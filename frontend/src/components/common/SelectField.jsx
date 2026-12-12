@@ -1,8 +1,10 @@
 import React from "react";
+import { ChevronDown } from "lucide-react";
 
 const SelectField = ({
   label,
   name,
+  id,
   value,
   onChange,
   options = [],
@@ -10,34 +12,55 @@ const SelectField = ({
   error,
   disabled = false,
   placeholder = "Select an option",
+  hint,
+  className = "",
 }) => {
+  const selectId = id || name || label?.toLowerCase().replace(/\s+/g, "-");
+
   return (
-    <div className="mb-4">
+    <div className={`mb-4 ${className}`}>
       {label && (
-        <label className="block text-sm font-medium text-slate-700 mb-1">
-          {label} {required && <span className="text-rose-500">*</span>}
+        <label
+          htmlFor={selectId}
+          className="block text-xs font-medium text-[#9BA6BD] mb-1.5 tracking-wide"
+        >
+          {label} {required && <span className="text-[#FF647C]">*</span>}
         </label>
       )}
-      <select
-        name={name}
-        value={value}
-        onChange={onChange}
-        required={required}
-        disabled={disabled}
-        className={`w-full px-3 py-2 bg-white border rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${
-          error ? "border-rose-400 focus:ring-rose-400" : "border-slate-300"
-        } ${disabled ? "bg-slate-100 cursor-not-allowed" : ""}`}
-      >
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
+      <div className="relative">
+        <select
+          id={selectId}
+          name={name}
+          value={value}
+          onChange={onChange}
+          required={required}
+          disabled={disabled}
+          className={`w-full appearance-none pl-3.5 pr-9 py-2.5 bg-[#0D1222] border rounded-[10px] text-sm text-[#F4F5FF] focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+            error
+              ? "border-[#FF647C]/60 focus:border-[#FF647C] focus:ring-[#FF647C]/20"
+              : "border-white/[0.09] focus:border-[#7957FF]/70 focus:ring-[#7957FF]/20"
+          } ${disabled ? "opacity-55 cursor-not-allowed bg-[#080B16]" : ""}`}
+        >
+          <option value="" disabled className="bg-[#0D1222] text-[#69758D]">
+            {placeholder}
           </option>
-        ))}
-      </select>
-      {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+          {options.map((opt) => (
+            <option
+              key={opt.value}
+              value={opt.value}
+              className="bg-[#0D1222] text-[#F4F5FF]"
+            >
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          size={15}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#69758D] pointer-events-none"
+        />
+      </div>
+      {hint && !error && <p className="mt-1 text-[11px] text-[#69758D]">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-[#FF647C]">{error}</p>}
     </div>
   );
 };

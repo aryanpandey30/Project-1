@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Package } from "lucide-react";
 import Header from "../../components/layout/Header";
+import PageHeader from "../../components/ui/PageHeader";
 import ProductForm from "../../components/product/ProductForm";
+import { ChartSkeleton } from "../../components/ui/LoadingSkeleton";
 import { getProductById, updateProduct } from "../../services/productService";
+import { useToast } from "../../context/ToastContext";
 
 const EditProduct = () => {
   const { id } = useParams();
@@ -12,6 +15,7 @@ const EditProduct = () => {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { success } = useToast();
 
   useEffect(() => {
     fetchProduct();
@@ -34,6 +38,7 @@ const EditProduct = () => {
       setLoading(true);
       setError("");
       await updateProduct(id, payload);
+      success("Product updated successfully!");
       navigate("/products");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to update product");
@@ -43,32 +48,47 @@ const EditProduct = () => {
   };
 
   return (
-    <div className="flex-1 pb-10">
+    <div className="flex-1 pb-12">
       <Header
-        title={`Edit Product: ${product?.sku || ""}`}
-        subtitle="Modify product attributes and optimization variables"
+        title={`Edit Product${product?.sku ? ` · ${product.sku}` : ""}`}
+        breadcrumbs={[
+          { label: "DemandOpt AI", to: "/dashboard" },
+          { label: "Product Catalog", to: "/products" },
+          { label: product?.sku || "Edit" },
+        ]}
       />
 
-      <div className="p-6 max-w-4xl mx-auto space-y-4">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-5">
         <Link
           to="/products"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9BA6BD] hover:text-[#F4F5FF] transition-colors"
         >
-          <ArrowLeft size={14} /> Back to Products Catalog
+          <ArrowLeft size={14} /> Back to Product Catalog
         </Link>
 
+        <PageHeader
+          title={product ? `Edit ${product.name}` : "Edit Product"}
+          subtitle="Modify product attributes, pricing, and optimization parameters."
+          accent="products"
+          icon={Package}
+          badge={product?.sku}
+        />
+
         {error && (
-          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl">
+          <div className="p-4 rounded-[12px] bg-[#FF647C]/12 border border-[#FF647C]/30 text-[#FF647C] text-sm">
             {error}
           </div>
         )}
 
         {fetching ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-          </div>
+          <ChartSkeleton height="h-80" />
         ) : (
-          <ProductForm initialData={product} onSubmit={handleUpdate} isEdit loading={loading} />
+          <ProductForm
+            initialData={product}
+            onSubmit={handleUpdate}
+            isEdit
+            loading={loading}
+          />
         )}
       </div>
     </div>

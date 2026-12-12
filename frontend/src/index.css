@@ -1,12 +1,108 @@
 @import "tailwindcss";
 
-:root {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-app-bg: #080B16;
+  --color-sidebar-bg: #0D1222;
+  --color-card-bg: #131A2B;
+  --color-card-elevated: #192238;
+  --color-border-subtle: rgba(255, 255, 255, 0.075);
+  --color-primary: #7957FF;
+  --color-primary-hover: #9177FF;
+  --color-ai-cyan: #42D6FF;
+  --color-success: #26D99A;
+  --color-warning: #FFB84D;
+  --color-danger: #FF647C;
+  --color-text-primary: #F4F5FF;
+  --color-text-secondary: #9BA6BD;
+  --color-text-muted: #69758D;
 }
 
+:root {
+  color-scheme: dark;
+  --app-background: #080B16;
+  --sidebar-background: #0D1222;
+  --card-background: #131A2B;
+  --card-elevated: #192238;
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --primary: #7957FF;
+  --primary-hover: #9177FF;
+  --ai-cyan: #42D6FF;
+  --success: #26D99A;
+  --warning: #FFB84D;
+  --danger: #FF647C;
+  --text-primary: #F4F5FF;
+  --text-secondary: #9BA6BD;
+  --text-muted: #69758D;
+
+  --radius-btn: 10px;
+  --radius-card: 14px;
+  --radius-modal: 18px;
+}
+
+html,
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--app-background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Tabular numbers utility for enterprise metric alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined dark scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080B16;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 166, 189, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 166, 189, 0.32);
+}
+
+/* Focus-visible accessibility ring */
+:focus-visible {
+  outline: 2px solid #7957FF;
+  outline-offset: 2px;
+}
+
+/* Subtle Midnight Intelligence ambient background texture */
+.midnight-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.035) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+/* Custom select/date input dark styling */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

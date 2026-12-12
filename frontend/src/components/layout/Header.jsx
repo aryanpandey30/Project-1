@@ -1,50 +1,342 @@
-import React, { useState } from "react";
-import { Bell, Sparkles } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bell,
+  Menu,
+  Search,
+  LogOut,
+  ChevronDown,
+  LayoutDashboard,
+  Package,
+  Boxes,
+  ShoppingCart,
+  TrendingUp,
+  RefreshCw,
+  Plus,
+  Command,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useLayout } from "./DashboardLayout";
+import Breadcrumbs from "../ui/Breadcrumbs";
+import AIStatusIndicator from "../ui/AIStatusIndicator";
 import NotificationCenterModal from "../alerts/NotificationCenterModal";
+import { getLowStockAlerts } from "../../services/inventoryService";
 
-const Header = ({ title, subtitle }) => {
-  const { user } = useAuth();
+const QUICK_COMMANDS = [
+  { label: "Dashboard Overview", path: "/dashboard", icon: LayoutDashboard, group: "Navigate" },
+  { label: "Product Catalog", path: "/products", icon: Package, group: "Navigate" },
+  { label: "Inventory Stock Levels", path: "/inventory", icon: Boxes, group: "Navigate" },
+  { label: "Sales Analytics & Orders", path: "/sales", icon: ShoppingCart, group: "Navigate" },
+  { label: "AI Demand Forecasting", path: "/forecasts", icon: TrendingUp, group: "Navigate" },
+  { label: "Reorder Optimization", path: "/reorders", icon: RefreshCw, group: "Navigate" },
+  { label: "Record New Sale Order", path: "/sales/add", icon: Plus, group: "Quick Action" },
+  { label: "Add New Product (Admin)", path: "/products/add", icon: Plus, group: "Quick Action", adminOnly: true },
+];
+
+const Header = ({ title, subtitle, breadcrumbs, actions }) => {
+  const { user, isAdmin, logout } = useAuth();
+  const { openMobileNav } = useLayout() || {};
+  const navigate = useNavigate();
+
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showCommandModal, setShowCommandModal] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [alertCount, setAlertCount] = useState(0);
+
+  const profileRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    getLowStockAlerts()
+      .then((res) => {
+        if (active && Array.isArray(res)) {
+          setAlertCount(res.length);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowCommandModal((prev) => !prev);
+      }
+      if (e.key === "Escape") {
+        setShowCommandModal(false);
+        setShowProfileMenu(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (showCommandModal) {
+      setTimeout(() => searchInputRef.current?.focus(), 40);
+    } else {
+      setCommandQuery("");
+    }
+  }, [showCommandModal]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredCommands = QUICK_COMMANDS.filter((c) => {
+    if (c.adminOnly && !isAdmin) return false;
+    return c.label.toLowerCase().includes(commandQuery.toLowerCase());
+  });
+
+  const initials =
+    `${user?.firstName?.charAt(0) || ""}${user?.lastName?.charAt(0) || ""}`.trim() ||
+    user?.username?.charAt(0)?.toUpperCase() ||
+    "U";
+
+  const resolvedBreadcrumbs =
+    breadcrumbs && breadcrumbs.length > 0
+      ? breadcrumbs
+      : [{ label: "DemandOpt AI", to: "/dashboard" }, { label: title }];
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-xs">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+      <header className="sticky top-0 z-20 h-16 bg-[#080B16]/85 backdrop-blur-md border-b border-white/[0.075] px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* Left: Mobile Trigger + Breadcrumb / Page Context */}
+        <div className="flex items-center gap-3 min-w-0">
+          {openMobileNav && (
+            <button
+              type="button"
+              onClick={openMobileNav}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 -ml-1 rounded-[9px] text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Menu size={19} />
+            </button>
+          )}
+
+          <div className="min-w-0">
+            <Breadcrumbs items={resolvedBreadcrumbs} />
+            <p className="text-xs sm:text-sm font-semibold text-[#F4F5FF] truncate mt-0.5">
+              {title}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-indigo-50 border border-indigo-100 rounded-full text-xs font-medium text-indigo-700">
-            <Sparkles size={14} className="text-indigo-600" />
-            <span>AI Engine Active</span>
-          </div>
-
-          {/* Real-time Alerts Notification Bell */}
+        {/* Right: Global Search, AI Status, Actions, Notifications, Profile */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Global Quick Search Trigger */}
           <button
-            onClick={() => setShowNotifications(true)}
-            className="relative p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition"
-            title="Real-Time Alerts & Notification Webhooks"
+            type="button"
+            onClick={() => setShowCommandModal(true)}
+            className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-[10px] bg-[#131A2B] hover:bg-[#192238] border border-white/[0.08] text-xs text-[#9BA6BD] transition-colors cursor-pointer min-w-[200px] justify-between"
           >
-            <Bell size={19} />
-            <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+            <span className="flex items-center gap-2">
+              <Search size={13} className="text-[#69758D]" />
+              <span>Quick jump...</span>
             </span>
+            <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-[#69758D] bg-[#0D1222] border border-white/[0.08] rounded">
+              <Command size={10} />K
+            </kbd>
           </button>
 
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-            <span className="text-sm font-medium text-slate-700">
-              {user?.firstName} {user?.lastName}
-            </span>
-            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-medium">
-              {user?.role === "ROLE_ADMIN" ? "Admin" : "Manager"}
-            </span>
+          <button
+            type="button"
+            onClick={() => setShowCommandModal(true)}
+            aria-label="Quick search"
+            className="md:hidden p-2 rounded-[9px] text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <Search size={17} />
+          </button>
+
+          <div className="hidden xl:block">
+            <AIStatusIndicator label="AI Engine Active" tone="cyan" />
+          </div>
+
+          {actions && <div className="hidden sm:flex items-center gap-2">{actions}</div>}
+
+          {/* Notification Center Bell */}
+          <button
+            type="button"
+            onClick={() => setShowNotifications(true)}
+            aria-label="Open notifications and alerts"
+            title="Alerts & Notification Center"
+            className="relative p-2 rounded-[10px] bg-[#131A2B] hover:bg-[#192238] border border-white/[0.08] text-[#9BA6BD] hover:text-[#FF647C] transition-colors cursor-pointer"
+          >
+            <Bell size={17} />
+            {alertCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF647C] text-[#080B16] text-[10px] font-mono font-bold flex items-center justify-center shadow-sm">
+                {alertCount > 9 ? "9+" : alertCount}
+              </span>
+            )}
+          </button>
+
+          {/* Profile Menu */}
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setShowProfileMenu((prev) => !prev)}
+              className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-[10px] bg-[#131A2B] hover:bg-[#192238] border border-white/[0.08] transition-colors cursor-pointer"
+            >
+              <div className="w-7 h-7 rounded-full bg-[#7957FF]/25 border border-[#7957FF]/40 text-[#F4F5FF] text-xs font-semibold flex items-center justify-center uppercase">
+                {initials}
+              </div>
+              <div className="hidden sm:block text-left">
+                <p className="text-xs font-medium text-[#F4F5FF] leading-tight">
+                  {user?.firstName} {user?.lastName}
+                </p>
+                <p className="text-[10px] font-mono text-[#69758D] leading-tight">
+                  {isAdmin ? "Admin" : "Manager"}
+                </p>
+              </div>
+              <ChevronDown size={13} className="text-[#69758D] hidden sm:block" />
+            </button>
+
+            <AnimatePresence>
+              {showProfileMenu && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={{ duration: 0.14 }}
+                  className="absolute right-0 mt-2 w-56 rounded-[14px] bg-[#131A2B] border border-white/[0.1] shadow-[0_18px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-40"
+                >
+                  <div className="px-4 py-3 border-b border-white/[0.075] bg-[#0D1222]/60">
+                    <p className="text-xs font-semibold text-[#F4F5FF] truncate">
+                      {user?.firstName} {user?.lastName}
+                    </p>
+                    <p className="text-[11px] font-mono text-[#9BA6BD] truncate mt-0.5">
+                      @{user?.username} · {isAdmin ? "ROLE_ADMIN" : "MANAGER"}
+                    </p>
+                  </div>
+
+                  <div className="p-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        setShowNotifications(true);
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.05] transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Bell size={14} className="text-[#FF647C]" />
+                        Notification Center
+                      </span>
+                      {alertCount > 0 && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[#FF647C]/15 text-[#FF647C]">
+                          {alertCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#FF647C] hover:bg-[#FF647C]/10 transition-colors cursor-pointer"
+                    >
+                      <LogOut size={14} />
+                      Sign Out
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </header>
 
+      {/* Global Command / Quick Jump Palette */}
+      <AnimatePresence>
+        {showCommandModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowCommandModal(false)}
+              className="fixed inset-0 bg-[#04060E]/80 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -8 }}
+              transition={{ duration: 0.15 }}
+              className="relative z-10 w-full max-w-lg bg-[#131A2B] border border-white/[0.12] rounded-[16px] shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden"
+            >
+              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08] bg-[#0D1222]">
+                <Search size={16} className="text-[#9177FF] shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={commandQuery}
+                  onChange={(e) => setCommandQuery(e.target.value)}
+                  placeholder="Jump to module or action..."
+                  className="w-full bg-transparent text-sm text-[#F4F5FF] placeholder-[#69758D] focus:outline-none"
+                />
+                <kbd className="text-[10px] font-mono text-[#69758D] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
+                  ESC
+                </kbd>
+              </div>
+
+              <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+                {filteredCommands.length === 0 ? (
+                  <p className="text-xs text-[#69758D] text-center py-8">
+                    No matching modules or commands.
+                  </p>
+                ) : (
+                  filteredCommands.map((cmd) => {
+                    const Icon = cmd.icon;
+                    return (
+                      <button
+                        key={cmd.path}
+                        type="button"
+                        onClick={() => {
+                          setShowCommandModal(false);
+                          navigate(cmd.path);
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-[10px] text-sm text-[#F4F5FF] hover:bg-[#7957FF]/15 transition-colors cursor-pointer group"
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            size={15}
+                            className="text-[#9BA6BD] group-hover:text-[#9177FF]"
+                          />
+                          <span>{cmd.label}</span>
+                        </span>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#69758D]">
+                          {cmd.group}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Notification Center Modal */}
       <NotificationCenterModal
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}

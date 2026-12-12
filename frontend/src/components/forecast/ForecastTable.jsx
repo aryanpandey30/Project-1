@@ -1,61 +1,128 @@
 import React from "react";
-import { Brain, CheckCircle2 } from "lucide-react";
+import { Brain, CheckCircle2, TrendingUp } from "lucide-react";
+import DataTable from "../ui/DataTable";
+import Pagination from "../common/Pagination";
 
-const ForecastTable = ({ forecasts = [] }) => {
+const ForecastTable = ({
+  forecasts = [],
+  loading = false,
+  onSelectProduct,
+  currentPage = 1,
+  totalPages = 1,
+  totalItems = 0,
+  pageSize = 10,
+  onPageChange,
+}) => {
+  const columns = [
+    {
+      key: "productSku",
+      header: "SKU",
+      sortable: true,
+      render: (f) => (
+        <span className="font-mono text-xs font-semibold text-[#42D6FF]">
+          {f.productSku}
+        </span>
+      ),
+    },
+    {
+      key: "productName",
+      header: "Product",
+      sortable: true,
+      render: (f) => (
+        <span className="font-medium text-[#F4F5FF]">{f.productName}</span>
+      ),
+    },
+    {
+      key: "targetPeriod",
+      header: "Horizon",
+      align: "center",
+      sortable: true,
+      render: (f) => (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-white/[0.05] border border-white/[0.08] text-[#9BA6BD]">
+          {f.targetPeriod}
+        </span>
+      ),
+    },
+    {
+      key: "predictedDemand",
+      header: "Predicted Demand",
+      align: "center",
+      sortable: true,
+      sortValue: (f) => Number(f.predictedDemand || 0),
+      render: (f) => (
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#42D6FF]/12 text-[#42D6FF] border border-[#42D6FF]/25 tabular-nums">
+          {f.predictedDemand} units
+        </span>
+      ),
+    },
+    {
+      key: "confidence",
+      header: "95% Confidence Band",
+      align: "center",
+      render: (f) => (
+        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+          {f.confidenceLower} — {f.confidenceUpper}
+        </span>
+      ),
+    },
+    {
+      key: "algorithmUsed",
+      header: "Algorithm",
+      sortable: true,
+      render: (f) => (
+        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#9177FF]">
+          <Brain size={13} className="shrink-0" />
+          {f.algorithmUsed}
+        </span>
+      ),
+    },
+    {
+      key: "accuracyMetric",
+      header: "Accuracy",
+      align: "center",
+      sortable: true,
+      sortValue: (f) => Number(f.accuracyMetric || 0),
+      render: (f) => (
+        <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#26D99A] tabular-nums">
+          <CheckCircle2 size={13} />
+          {f.accuracyMetric || "92.0"}%
+        </span>
+      ),
+    },
+    {
+      key: "forecastDate",
+      header: "Target Date",
+      sortable: true,
+      render: (f) => (
+        <span className="font-mono text-xs text-[#69758D] whitespace-nowrap">
+          {f.forecastDate}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
-      <table className="w-full text-left border-collapse text-sm">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-xs tracking-wider">
-            <th className="py-3 px-4">SKU</th>
-            <th className="py-3 px-4">Product Name</th>
-            <th className="py-3 px-4 text-center">Period</th>
-            <th className="py-3 px-4 text-center">Predicted Demand</th>
-            <th className="py-3 px-4 text-center">95% Range (Lower - Upper)</th>
-            <th className="py-3 px-4">AI Algorithm</th>
-            <th className="py-3 px-4 text-center">Model Accuracy</th>
-            <th className="py-3 px-4">Forecast Date</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 text-slate-700">
-          {forecasts.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="text-center py-8 text-slate-400">
-                No forecasting predictions available. Click "Generate Demand Forecast" above.
-              </td>
-            </tr>
-          ) : (
-            forecasts.map((f) => (
-              <tr key={f.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3 px-4 font-mono font-medium text-indigo-600">{f.productSku}</td>
-                <td className="py-3 px-4 font-medium text-slate-900">{f.productName}</td>
-                <td className="py-3 px-4 text-center text-xs font-semibold text-slate-600">
-                  <span className="bg-slate-100 px-2 py-0.5 rounded">{f.targetPeriod}</span>
-                </td>
-                <td className="py-3 px-4 text-center">
-                  <span className="font-bold text-base text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                    {f.predictedDemand} units
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">
-                  [{f.confidenceLower} — {f.confidenceUpper}]
-                </td>
-                <td className="py-3 px-4 text-xs font-mono text-indigo-700 flex items-center gap-1.5 pt-4">
-                  <Brain size={14} className="text-indigo-500" />
-                  {f.algorithmUsed}
-                </td>
-                <td className="py-3 px-4 text-center">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-                    <CheckCircle2 size={13} /> {f.accuracyMetric || "92.5"}%
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-xs text-slate-500">{f.forecastDate}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={forecasts}
+      loading={loading}
+      onRowClick={onSelectProduct}
+      accent="cyan"
+      emptyIcon={TrendingUp}
+      emptyTitle="No forecast records available"
+      emptyDescription="Select a product above and run a forecast to build your prediction catalog."
+      footer={
+        onPageChange && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+          />
+        )
+      }
+    />
   );
 };
 

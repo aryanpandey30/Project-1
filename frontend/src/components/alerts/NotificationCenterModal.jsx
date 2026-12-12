@@ -1,31 +1,77 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
-  X,
   Bell,
   AlertTriangle,
   Send,
-  CheckCircle2,
   FileText,
   MessageSquare,
   Mail,
   Smartphone,
   ExternalLink,
+  RefreshCw,
+  CheckCheck,
+  Boxes,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
+import Modal from "../ui/Modal";
+import StatusBadge from "../ui/StatusBadge";
+import EmptyState from "../ui/EmptyState";
+import { PrimaryButton, SecondaryButton } from "../ui/Button";
 import { useToast } from "../../context/ToastContext";
+import { getLowStockAlerts } from "../../services/inventoryService";
+import { getRecommendationsByStatus } from "../../services/reorderService";
+import { formatCurrency } from "../../design/tokens";
 
-const NotificationCenterModal = ({ isOpen, onClose, alerts = [], summaryData = null }) => {
+const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryData = null }) => {
   const { success, info } = useToast();
+  const [activeTab, setActiveTab] = useState("ALL");
   const [dispatchingChannel, setDispatchingChannel] = useState(null);
-  const [webhookUrl, setWebhookUrl] = useState("https://hooks.slack.com/services/T00/B00/X00DEMO");
+  const [alerts, setAlerts] = useState(propAlerts || []);
+  const [pendingReorders, setPendingReorders] = useState([]);
+  const [readIds, setReadIds] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    const loadAlerts = async () => {
+      try {
+        setLoading(true);
+        const [lowStock, reorders] = await Promise.all([
+          getLowStockAlerts().catch(() => []),
+          getRecommendationsByStatus("PENDING").catch(() => []),
+        ]);
+        if (active) {
+          setAlerts(Array.isArray(lowStock) ? lowStock : []);
+          setPendingReorders(Array.isArray(reorders) ? reorders : []);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadAlerts();
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   const handleTestWebhook = (channelName) => {
     setDispatchingChannel(channelName);
     setTimeout(() => {
       setDispatchingChannel(null);
-      success(`⚡ Real-time alert dispatched to ${channelName} successfully!`);
-    }, 700);
+      success(`Test notification dispatched to ${channelName}.`);
+    }, 650);
+  };
+
+  const handleMarkAllRead = () => {
+    const allIds = [
+      ...alerts.map((a) => `stock-${a.id}`),
+      ...pendingReorders.map((r) => `reorder-${r.id}`),
+    ];
+    setReadIds(allIds);
+    info("All active notifications marked as reviewed.");
   };
 
   const handleGenerateSummaryPDF = () => {
@@ -40,6 +86,23 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts = [], summaryData = n
       month: "long",
       day: "numeric",
     });
+
+    const rowsHtml =
+      alerts.length > 0
+        ? alerts
+            .map(
+              (al) => `
+            <tr>
+              <td><strong>${al.productSku}</strong></td>
+              <td>${al.productName}</td>
+              <td style="color: ${al.currentStock === 0 ? "#e11d48" : "#d97706"}; font-weight: bold;">${al.currentStock} units</td>
+              <td>${al.safetyStock} units</td>
+              <td>${al.reorderPoint} units</td>
+              <td><span class="badge">${al.status?.replace("_", " ")}</span></td>
+            </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px;">All SKUs are above safety stock thresholds.</td></tr>`;
 
     const reportHtml = `
       <!DOCTYPE html>
@@ -64,27 +127,27 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts = [], summaryData = n
         </head>
         <body>
           <div class="no-print" style="margin-bottom: 20px; text-align: right;">
-            <button onclick="window.print()" style="background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">Print / Save as PDF</button>
+            <button onclick="window.print()" style="background: #7957FF; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">Print / Save as PDF</button>
           </div>
           <h1>DemandOpt AI — Weekly Inventory & Holding Cost Summary</h1>
-          <p>Generated on ${currentDate} • Automated Scheduled Warehouse Report</p>
+          <p>Generated on ${currentDate} • Automated Warehouse Intelligence Report</p>
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <h4>Total Warehouse Valuation</h4>
-              <p>₹${Number(summaryData?.totalInventoryValue || 45290).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
+              <h4>Active Stock Alerts</h4>
+              <p style="color: #e11d48;">${alerts.length} SKUs</p>
             </div>
             <div class="kpi-card">
-              <h4>Active Safety Stock Breaches</h4>
-              <p style="color: #e11d48;">${alerts.length || 2} SKUs Critical</p>
+              <h4>Pending Replenishments</h4>
+              <p style="color: #d97706;">${pendingReorders.length} Orders</p>
             </div>
             <div class="kpi-card">
-              <h4>Pending Automated Reorders</h4>
-              <p style="color: #d97706;">${summaryData?.pendingReordersCount || 3} Reorders</p>
+              <h4>Est. Reorder Spend</h4>
+              <p>₹${pendingReorders.reduce((s, r) => s + Number(r.estimatedCost || 0), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
             </div>
           </div>
 
-          <h3 style="font-size: 15px; margin-top: 24px; color: #0f172a;">Critical Stockout Risks (Safety Stock Breached)</h3>
+          <h3 style="font-size: 15px; margin-top: 24px; color: #0f172a;">Stock Alerts &amp; Safety Stock Breaches</h3>
           <table>
             <thead>
               <tr>
@@ -92,32 +155,15 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts = [], summaryData = n
                 <th>Product Name</th>
                 <th>Current Stock</th>
                 <th>Safety Stock</th>
-                <th>Deficit</th>
-                <th>Action Status</th>
+                <th>Reorder Point</th>
+                <th>Status</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td><strong>ELC-1002</strong></td>
-                <td>Ultra-Fast Gaming Mouse</td>
-                <td style="color: #e11d48; font-weight: bold;">4 units</td>
-                <td>15 units</td>
-                <td>-11 units</td>
-                <td><span class="badge">Critical Stockout Risk</span></td>
-              </tr>
-              <tr>
-                <td><strong>APP-2001</strong></td>
-                <td>Ergonomic Office Chair</td>
-                <td style="color: #d97706; font-weight: bold;">6 units</td>
-                <td>12 units</td>
-                <td>-6 units</td>
-                <td><span class="badge">Reorder Triggered</span></td>
-              </tr>
-            </tbody>
+            <tbody>${rowsHtml}</tbody>
           </table>
 
           <div class="footer">
-            Automated report dispatched via Spring Mail / SendGrid to warehouse managers. DemandOpt AI Engine.
+            DemandOpt AI Intelligence Platform • Live Warehouse Telemetry Export
           </div>
         </body>
       </html>
@@ -127,207 +173,290 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts = [], summaryData = n
     printWindow.document.close();
   };
 
+  const totalItems = alerts.length + pendingReorders.length;
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
-              <Bell size={20} />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-base">Real-Time Alerts & Notification Webhooks</h3>
-              <p className="text-xs text-slate-500">Automated safety stock breach triggers & dispatch channels</p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Alerts & Notification Center"
+      subtitle="Live stock breach triggers, pending EOQ reorders & webhook dispatch"
+      icon={Bell}
+      accentColor="text-[#FF647C] bg-[#FF647C]/12 border-[#FF647C]/25"
+      maxWidth="max-w-3xl"
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+          <SecondaryButton size="sm" icon={CheckCheck} onClick={handleMarkAllRead}>
+            Mark All Reviewed
+          </SecondaryButton>
+          <PrimaryButton size="sm" onClick={onClose}>
+            Done
+          </PrimaryButton>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        {/* Category Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.075] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: "ALL", label: `All Signals (${totalItems})` },
+              { id: "STOCK", label: `Stock Alerts (${alerts.length})` },
+              { id: "REORDER", label: `Reorder Alerts (${pendingReorders.length})` },
+              { id: "CHANNELS", label: "Webhooks & Reports" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 py-1.5 rounded-[9px] text-xs font-medium transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? "bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30"
+                    : "text-[#9BA6BD] hover:text-[#F4F5FF] bg-white/[0.03] border border-white/[0.06]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
-          >
-            <X size={18} />
-          </button>
         </div>
 
-        {/* Content Body */}
-        <div className="p-6 overflow-y-auto space-y-6">
-          {/* Active Safety Stock Alerts */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <AlertTriangle size={15} className="text-rose-500" />
-                Active Safety Stock Breaches (Critical Stockout Risk)
+        {/* Stock Breach Alerts */}
+        {(activeTab === "ALL" || activeTab === "STOCK") && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD] flex items-center gap-1.5">
+                <AlertTriangle size={13} className="text-[#FF647C]" />
+                Stock &amp; Safety Threshold Alerts
               </h4>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                Live Trigger
-              </span>
+              <Link
+                to="/inventory"
+                onClick={onClose}
+                className="text-xs text-[#FF647C] hover:underline inline-flex items-center gap-1"
+              >
+                Open Inventory <ArrowRight size={12} />
+              </Link>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="p-3.5 bg-rose-50/70 rounded-xl border border-rose-200 flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-rose-800">ELC-1002</span>
-                    <span className="text-sm font-semibold text-slate-900">Ultra-Fast Gaming Mouse</span>
-                  </div>
-                  <p className="text-xs text-rose-700">
-                    Current stock (<strong>4 units</strong>) breached Safety Stock threshold (<strong>15 units</strong>). Lead time is 5 days.
-                  </p>
-                </div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-200 text-rose-900 whitespace-nowrap">
-                  Breach Alert
-                </span>
+            {loading ? (
+              <div className="py-6 text-center text-xs text-[#69758D]">
+                Checking live inventory thresholds...
               </div>
-
-              <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-amber-800">APP-2001</span>
-                    <span className="text-sm font-semibold text-slate-900">Ergonomic Office Chair</span>
-                  </div>
-                  <p className="text-xs text-amber-700">
-                    Current stock (<strong>6 units</strong>) reached Reorder Point (<strong>8 units</strong>). Reorder recommended.
-                  </p>
-                </div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-200 text-amber-900 whitespace-nowrap">
-                  Reorder Due
-                </span>
+            ) : alerts.length === 0 ? (
+              <EmptyState
+                compact
+                icon={Boxes}
+                accent="emerald"
+                title="No Active Stock Breaches"
+                description="All tracked products are currently above their safety stock and reorder thresholds."
+              />
+            ) : (
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {alerts.map((al) => {
+                  const isRead = readIds.includes(`stock-${al.id}`);
+                  const isCritical = al.currentStock === 0 || al.status === "OUT_OF_STOCK";
+                  return (
+                    <div
+                      key={al.id}
+                      className={`p-3.5 rounded-[12px] border transition-colors flex items-start justify-between gap-3 ${
+                        isCritical
+                          ? "bg-[#FF647C]/[0.07] border-[#FF647C]/25"
+                          : "bg-[#FFB84D]/[0.06] border-[#FFB84D]/25"
+                      } ${isRead ? "opacity-60" : ""}`}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-semibold text-[#F4F5FF]">
+                            {al.productSku}
+                          </span>
+                          <span className="text-sm font-medium text-[#F4F5FF] truncate">
+                            {al.productName}
+                          </span>
+                          {!isRead && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#FF647C]" />
+                          )}
+                        </div>
+                        <p className="text-xs text-[#9BA6BD] tabular-nums">
+                          Current stock:{" "}
+                          <strong className="text-[#F4F5FF]">{al.currentStock} units</strong> ·
+                          Safety stock: {al.safetyStock} · ROP: {al.reorderPoint}
+                        </p>
+                      </div>
+                      <StatusBadge status={al.status} size="sm" />
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </div>
+        )}
 
-          {/* Webhook & Notification Dispatch Channels */}
-          <div>
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
-              Configured Notification Channels
+        {/* Reorder Alerts */}
+        {(activeTab === "ALL" || activeTab === "REORDER") && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD] flex items-center gap-1.5">
+                <RefreshCw size={13} className="text-[#FFB84D]" />
+                Pending Reorder Recommendations
+              </h4>
+              <Link
+                to="/reorders"
+                onClick={onClose}
+                className="text-xs text-[#FFB84D] hover:underline inline-flex items-center gap-1"
+              >
+                Review Reorders <ArrowRight size={12} />
+              </Link>
+            </div>
+
+            {pendingReorders.length === 0 ? (
+              <EmptyState
+                compact
+                icon={Sparkles}
+                accent="amber"
+                title="No Pending Reorders"
+                description="All EOQ replenishment recommendations have been processed."
+              />
+            ) : (
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {pendingReorders.map((rec) => {
+                  const isRead = readIds.includes(`reorder-${rec.id}`);
+                  return (
+                    <div
+                      key={rec.id}
+                      className={`p-3.5 rounded-[12px] border border-white/[0.08] bg-[#0D1222]/80 flex items-start justify-between gap-3 ${
+                        isRead ? "opacity-60" : ""
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs text-[#FFB84D]">
+                            {rec.productSku}
+                          </span>
+                          <span className="text-sm font-medium text-[#F4F5FF] truncate">
+                            {rec.productName}
+                          </span>
+                          <StatusBadge status={rec.urgency} size="sm" />
+                        </div>
+                        <p className="text-xs text-[#9BA6BD] line-clamp-1">
+                          {rec.reason}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <p className="text-xs font-mono font-semibold text-[#FFB84D]">
+                          +{rec.recommendedQuantity} units
+                        </p>
+                        <p className="text-[11px] font-mono text-[#69758D]">
+                          {formatCurrency(rec.estimatedCost)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Webhook Dispatch & Printable Summary */}
+        {(activeTab === "ALL" || activeTab === "CHANNELS") && (
+          <div className="space-y-4">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD]">
+              Alert Dispatch Channels &amp; Reports
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Slack Webhook */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-sm text-slate-800 flex items-center gap-1.5">
-                      <MessageSquare size={16} className="text-indigo-600" /> Slack Incoming Webhook
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-                      Active
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mb-3">#warehouse-critical-alerts</p>
-                </div>
-                <button
-                  onClick={() => handleTestWebhook("Slack Webhook")}
-                  disabled={dispatchingChannel === "Slack Webhook"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition"
-                >
-                  <Send size={12} />
-                  {dispatchingChannel === "Slack Webhook" ? "Dispatching..." : "Test Slack Webhook"}
-                </button>
-              </div>
+              {[
+                {
+                  name: "Slack Webhook",
+                  target: "#warehouse-critical-alerts",
+                  badge: "Active",
+                  icon: MessageSquare,
+                  iconTone: "text-[#9177FF]",
+                },
+                {
+                  name: "Discord Webhook",
+                  target: "#inventory-ops-channel",
+                  badge: "Active",
+                  icon: MessageSquare,
+                  iconTone: "text-[#42D6FF]",
+                },
+                {
+                  name: "WhatsApp / Twilio SMS",
+                  target: "+91 98765 43210 (Ops Lead)",
+                  badge: "Ready",
+                  icon: Smartphone,
+                  iconTone: "text-[#26D99A]",
+                },
+                {
+                  name: "Spring Mail / SendGrid",
+                  target: "ops@demandopt.ai",
+                  badge: "Configured",
+                  icon: Mail,
+                  iconTone: "text-sky-400",
+                },
+              ].map((ch) => {
+                const ChIcon = ch.icon;
+                const isSending = dispatchingChannel === ch.name;
+                return (
+                  <div
+                    key={ch.name}
+                    className="p-3.5 rounded-[12px] bg-[#0D1222] border border-white/[0.075] flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-[#F4F5FF] flex items-center gap-1.5">
+                          <ChIcon size={14} className={ch.iconTone} />
+                          {ch.name}
+                        </p>
+                        <p className="text-[11px] font-mono text-[#69758D] mt-1">
+                          {ch.target}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#26D99A]/12 text-[#26D99A] border border-[#26D99A]/25">
+                        {ch.badge}
+                      </span>
+                    </div>
 
-              {/* Discord Webhook */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-sm text-slate-800 flex items-center gap-1.5">
-                      <MessageSquare size={16} className="text-purple-600" /> Discord Webhook
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-                      Active
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleTestWebhook(ch.name)}
+                      disabled={isSending}
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-[#131A2B] hover:bg-[#192238] border border-white/[0.08] rounded-[8px] text-xs font-medium text-[#F4F5FF] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Send size={12} className="text-[#FF647C]" />
+                      {isSending ? "Dispatching..." : "Send Test Ping"}
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-500 mb-3">#inventory-ops-channel</p>
-                </div>
-                <button
-                  onClick={() => handleTestWebhook("Discord Webhook")}
-                  disabled={dispatchingChannel === "Discord Webhook"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition"
-                >
-                  <Send size={12} />
-                  {dispatchingChannel === "Discord Webhook" ? "Dispatching..." : "Test Discord Webhook"}
-                </button>
-              </div>
+                );
+              })}
+            </div>
 
-              {/* WhatsApp / Twilio SMS */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-sm text-slate-800 flex items-center gap-1.5">
-                      <Smartphone size={16} className="text-emerald-600" /> WhatsApp / Twilio SMS
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-                      Gateway Ready
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mb-3">+91 98765 43210 (Warehouse Manager)</p>
+            <div className="p-4 rounded-[12px] bg-[#7957FF]/10 border border-[#7957FF]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#7957FF] text-white shrink-0">
+                  <FileText size={18} />
                 </div>
-                <button
-                  onClick={() => handleTestWebhook("WhatsApp / SMS Gateway")}
-                  disabled={dispatchingChannel === "WhatsApp / SMS Gateway"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition"
-                >
-                  <Send size={12} />
-                  {dispatchingChannel === "WhatsApp / SMS Gateway" ? "Dispatching..." : "Test SMS / WhatsApp"}
-                </button>
-              </div>
-
-              {/* Email Notification */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-sm text-slate-800 flex items-center gap-1.5">
-                      <Mail size={16} className="text-blue-600" /> Spring Mail / SendGrid
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-                      Configured
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mb-3">ops@demandopt.ai</p>
+                  <h5 className="text-sm font-semibold text-[#F4F5FF]">
+                    Weekly Inventory &amp; Holding Cost Summary
+                  </h5>
+                  <p className="text-xs text-[#9BA6BD]">
+                    Export printable PDF summary of live stock breaches and pending reorders
+                  </p>
                 </div>
-                <button
-                  onClick={() => handleTestWebhook("Spring Mail / SendGrid")}
-                  disabled={dispatchingChannel === "Spring Mail / SendGrid"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition"
-                >
-                  <Send size={12} />
-                  {dispatchingChannel === "Spring Mail / SendGrid" ? "Dispatching..." : "Test Email Dispatch"}
-                </button>
               </div>
+              <PrimaryButton
+                size="sm"
+                icon={ExternalLink}
+                onClick={handleGenerateSummaryPDF}
+              >
+                Open Report
+              </PrimaryButton>
             </div>
           </div>
-
-          {/* Automated Weekly PDF Report Trigger */}
-          <div className="p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-600 text-white rounded-lg">
-                <FileText size={20} />
-              </div>
-              <div>
-                <h5 className="font-bold text-slate-900 text-sm">Weekly Inventory & Holding Cost Summary</h5>
-                <p className="text-xs text-slate-600">Automated scheduled PDF summary report of holding costs & restock orders</p>
-              </div>
-            </div>
-            <button
-              onClick={handleGenerateSummaryPDF}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition whitespace-nowrap shadow-xs"
-            >
-              <ExternalLink size={14} /> Open Printable Report
-            </button>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition"
-          >
-            Close Notification Center
-          </button>
-        </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 };
 

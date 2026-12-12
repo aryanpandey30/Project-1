@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { Plus, Trash2, ShoppingCart } from "lucide-react";
+import { Plus, Trash2, ShoppingCart, CheckCircle2 } from "lucide-react";
 import InputField from "../common/InputField";
 import SelectField from "../common/SelectField";
+import { PrimaryButton, SecondaryButton, IconButton } from "../ui/Button";
 import { getAllProducts } from "../../services/productService";
+import { formatCurrency } from "../../design/tokens";
 
 const SaleForm = ({ onSubmit, loading = false }) => {
   const [saleDate, setSaleDate] = useState(new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
-  const [items, setItems] = useState([{ productId: "", quantity: 1, unitPrice: 0, maxStock: 0 }]);
+  const [items, setItems] = useState([
+    { productId: "", quantity: 1, unitPrice: 0, maxStock: 0 },
+  ]);
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
 
@@ -18,7 +22,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
   const fetchProducts = async () => {
     try {
       const data = await getAllProducts();
-      setProducts(data);
+      setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load products", err);
     }
@@ -52,17 +56,16 @@ const SaleForm = ({ onSubmit, loading = false }) => {
   };
 
   const calculateTotal = () => {
-    return items.reduce((acc, it) => acc + (it.unitPrice * (it.quantity || 0)), 0);
+    return items.reduce((acc, it) => acc + it.unitPrice * (it.quantity || 0), 0);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
 
-    // Validate
     for (const it of items) {
       if (!it.productId) {
-        setError("Please select a product for all item rows");
+        setError("Please select a product for all line items");
         return;
       }
       if (!it.quantity || it.quantity < 1) {
@@ -70,12 +73,14 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         return;
       }
       if (it.quantity > it.maxStock) {
-        setError(`Quantity (${it.quantity}) exceeds available stock (${it.maxStock})`);
+        setError(
+          `Quantity (${it.quantity}) exceeds available stock (${it.maxStock})`
+        );
         return;
       }
     }
 
-    const payload = {
+    onSubmit({
       saleDate,
       notes,
       items: items.map((it) => ({
@@ -83,14 +88,15 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         quantity: it.quantity,
         unitPrice: it.unitPrice,
       })),
-    };
-
-    onSubmit(payload);
+    });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-3xl">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-[16px] bg-[#131A2B] border border-white/[0.08] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.6)] p-6 sm:p-7 max-w-3xl"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <InputField
           label="Transaction Date"
           type="date"
@@ -106,43 +112,44 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         />
       </div>
 
-      <div className="border-t border-slate-100 pt-4 mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <ShoppingCart size={16} /> Order Line Items
+      <div className="border-t border-white/[0.07] pt-5 mb-5">
+        <div className="flex justify-between items-center mb-3.5">
+          <h4 className="text-sm font-semibold text-[#F4F5FF] flex items-center gap-2">
+            <ShoppingCart size={16} className="text-sky-400" />
+            Order Line Items
           </h4>
-          <button
-            type="button"
-            onClick={addItemRow}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition"
-          >
-            <Plus size={14} /> Add Product
-          </button>
+          <SecondaryButton size="sm" icon={Plus} onClick={addItemRow}>
+            Add Item
+          </SecondaryButton>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">
+          <div className="mb-4 p-3 rounded-[10px] bg-[#FF647C]/12 border border-[#FF647C]/30 text-[#FF647C] text-xs font-medium">
             {error}
           </div>
         )}
 
         <div className="space-y-3">
           {items.map((row, idx) => (
-            <div key={idx} className="flex flex-col sm:flex-row items-center gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <div className="flex-1 w-full sm:w-auto">
+            <div
+              key={idx}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3.5 rounded-[12px] bg-[#0D1222] border border-white/[0.075]"
+            >
+              <div className="flex-1 min-w-0">
                 <SelectField
                   name={`prod-${idx}`}
                   value={row.productId}
                   onChange={(e) => handleProductChange(idx, e.target.value)}
                   options={products.map((p) => ({
                     value: p.id,
-                    label: `${p.sku} - ${p.name} (Available: ${p.currentStock})`,
+                    label: `${p.sku} - ${p.name} (Stock: ${p.currentStock})`,
                   }))}
                   placeholder="Select Product..."
+                  className="mb-0"
                 />
               </div>
 
-              <div className="w-24">
+              <div className="w-full sm:w-24">
                 <InputField
                   name={`qty-${idx}`}
                   type="number"
@@ -151,41 +158,39 @@ const SaleForm = ({ onSubmit, loading = false }) => {
                   value={row.quantity}
                   onChange={(e) => handleQuantityChange(idx, e.target.value)}
                   placeholder="Qty"
+                  className="mb-0"
                 />
               </div>
 
-              <div className="w-28 text-right font-medium text-sm text-slate-800">
-                ₹{(row.unitPrice * (row.quantity || 0)).toFixed(2)}
+              <div className="w-full sm:w-28 text-right font-mono font-semibold text-sm text-[#F4F5FF] tabular-nums">
+                {formatCurrency(row.unitPrice * (row.quantity || 0))}
               </div>
 
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                variant="danger"
+                title="Remove row"
                 onClick={() => removeItemRow(idx)}
                 disabled={items.length === 1}
-                className="p-2 text-slate-400 hover:text-rose-600 rounded transition disabled:opacity-30"
               >
-                <Trash2 size={16} />
-              </button>
+                <Trash2 size={15} />
+              </IconButton>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className="text-slate-600 text-sm">
-          Grand Total:{" "}
-          <span className="text-xl font-bold text-slate-900">₹{calculateTotal().toFixed(2)}</span>
+      <div className="border-t border-white/[0.07] pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div>
+          <span className="text-xs text-[#69758D] block">Order Grand Total</span>
+          <span className="text-2xl font-mono font-semibold text-sky-400 tabular-nums">
+            {formatCurrency(calculateTotal())}
+          </span>
         </div>
 
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm disabled:opacity-50"
-          >
-            {loading ? "Recording..." : "Complete & Deduct Stock"}
-          </button>
-        </div>
+        <PrimaryButton type="submit" loading={loading} icon={CheckCircle2}>
+          {loading ? "Recording..." : "Complete & Deduct Stock"}
+        </PrimaryButton>
       </div>
     </form>
   );

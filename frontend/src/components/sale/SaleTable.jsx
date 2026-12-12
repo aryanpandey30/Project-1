@@ -1,56 +1,140 @@
 import React from "react";
-import { Receipt } from "lucide-react";
+import { Receipt, Eye, ShoppingCart } from "lucide-react";
+import DataTable from "../ui/DataTable";
+import { IconButton } from "../ui/Button";
+import Pagination from "../common/Pagination";
+import { formatCurrency } from "../../design/tokens";
 
-const SaleTable = ({ sales = [] }) => {
+const SaleTable = ({
+  sales = [],
+  loading = false,
+  onInspect,
+  currentPage = 1,
+  totalPages = 1,
+  totalItems = 0,
+  pageSize = 10,
+  onPageChange,
+  emptyAction,
+}) => {
+  const columns = [
+    {
+      key: "saleCode",
+      header: "Transaction ID",
+      sortable: true,
+      render: (s) => (
+        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
+          <Receipt size={14} className="text-[#69758D]" />
+          {s.saleCode}
+        </span>
+      ),
+    },
+    {
+      key: "saleDate",
+      header: "Date",
+      sortable: true,
+      render: (s) => (
+        <span className="font-mono text-xs text-[#9BA6BD] whitespace-nowrap">
+          {s.saleDate}
+        </span>
+      ),
+    },
+    {
+      key: "items",
+      header: "Products & Line Items",
+      render: (s) => {
+        const summary =
+          s.items?.map((it) => `${it.productName} (×${it.quantity})`).join(", ") ||
+          "—";
+        return (
+          <div className="max-w-xs sm:max-w-sm">
+            <p className="text-xs text-[#F4F5FF] truncate">{summary}</p>
+            {s.notes && (
+              <p className="text-[11px] text-[#69758D] truncate mt-0.5">{s.notes}</p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "totalQuantity",
+      header: "Units",
+      align: "center",
+      sortable: true,
+      sortValue: (s) =>
+        s.items?.reduce((acc, it) => acc + Number(it.quantity || 0), 0) || 0,
+      render: (s) => {
+        const totalQty =
+          s.items?.reduce((acc, it) => acc + Number(it.quantity || 0), 0) || 0;
+        return (
+          <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
+            {totalQty}
+          </span>
+        );
+      },
+    },
+    {
+      key: "totalAmount",
+      header: "Total Amount",
+      align: "right",
+      sortable: true,
+      sortValue: (s) => Number(s.totalAmount || 0),
+      render: (s) => (
+        <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
+          {formatCurrency(s.totalAmount)}
+        </span>
+      ),
+    },
+    {
+      key: "createdByUsername",
+      header: "Operator",
+      sortable: true,
+      render: (s) => (
+        <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.07] text-[#9BA6BD]">
+          {s.createdByUsername || "System"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Details",
+      align: "center",
+      render: (s) => (
+        <div onClick={(e) => e.stopPropagation()} className="flex justify-center">
+          <IconButton
+            size="sm"
+            title="View Transaction Breakdown"
+            onClick={() => onInspect?.(s)}
+          >
+            <Eye size={15} />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
-      <table className="w-full text-left border-collapse text-sm">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-xs tracking-wider">
-            <th className="py-3 px-4">Order Code</th>
-            <th className="py-3 px-4">Sale Date</th>
-            <th className="py-3 px-4">Items Summary</th>
-            <th className="py-3 px-4 text-center">Total Quantity</th>
-            <th className="py-3 px-4 text-right">Total Amount</th>
-            <th className="py-3 px-4">Logged By</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 text-slate-700">
-          {sales.length === 0 ? (
-            <tr>
-              <td colSpan={6} className="text-center py-8 text-slate-400">
-                No sales records found.
-              </td>
-            </tr>
-          ) : (
-            sales.map((s) => {
-              const totalQty = s.items?.reduce((acc, it) => acc + it.quantity, 0) || 0;
-              return (
-                <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 px-4 font-mono font-medium text-indigo-600 flex items-center gap-1.5">
-                    <Receipt size={15} className="text-slate-400" />
-                    {s.saleCode}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600">{s.saleDate}</td>
-                  <td className="py-3 px-4">
-                    <div className="max-w-xs text-xs text-slate-600 truncate">
-                      {s.items?.map((it) => `${it.productName} (x${it.quantity})`).join(", ")}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-center font-medium text-slate-800">{totalQty}</td>
-                  <td className="py-3 px-4 text-right font-bold text-slate-900">
-                    ₹{Number(s.totalAmount).toFixed(2)}
-                  </td>
-                  <td className="py-3 px-4 text-xs font-mono text-slate-500">
-                    {s.createdByUsername || "System"}
-                  </td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={sales}
+      loading={loading}
+      onRowClick={onInspect}
+      accent="sky"
+      emptyIcon={ShoppingCart}
+      emptyTitle="No sales transactions found"
+      emptyDescription="Adjust your date range, product filter, or record a new sales order."
+      emptyAction={emptyAction}
+      footer={
+        onPageChange && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+          />
+        )
+      }
+    />
   );
 };
 

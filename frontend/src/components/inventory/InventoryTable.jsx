@@ -1,103 +1,190 @@
 import React from "react";
-import { PlusCircle, AlertTriangle } from "lucide-react";
+import { PlusCircle, Eye, Boxes } from "lucide-react";
+import DataTable from "../ui/DataTable";
+import StatusBadge from "../ui/StatusBadge";
+import { IconButton } from "../ui/Button";
+import Pagination from "../common/Pagination";
+import { formatCurrency } from "../../design/tokens";
 
-const InventoryTable = ({ inventory = [], onOpenAdjustModal }) => {
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "IN_STOCK":
+const InventoryTable = ({
+  inventory = [],
+  loading = false,
+  onOpenAdjustModal,
+  onInspect,
+  currentPage = 1,
+  totalPages = 1,
+  totalItems = 0,
+  pageSize = 10,
+  onPageChange,
+  emptyAction,
+}) => {
+  const columns = [
+    {
+      key: "productSku",
+      header: "SKU",
+      sortable: true,
+      render: (inv) => (
+        <span className="font-mono text-xs font-semibold text-[#26D99A]">
+          {inv.productSku}
+        </span>
+      ),
+    },
+    {
+      key: "productName",
+      header: "Product",
+      sortable: true,
+      render: (inv) => (
+        <div className="min-w-[170px]">
+          <p className="font-medium text-[#F4F5FF] leading-snug">{inv.productName}</p>
+          {inv.categoryName && (
+            <p className="text-[11px] text-[#69758D] mt-0.5">{inv.categoryName}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "currentStock",
+      header: "Current Stock",
+      align: "center",
+      sortable: true,
+      sortValue: (inv) => Number(inv.currentStock || 0),
+      render: (inv) => {
+        const opt = Math.max(1, Number(inv.optimalStockLevel || inv.maxStockLevel || 100));
+        const pct = Math.min(100, Math.round((Number(inv.currentStock || 0) / opt) * 100));
+        const barColor =
+          inv.currentStock === 0
+            ? "bg-[#FF647C]"
+            : inv.currentStock <= inv.reorderPoint
+            ? "bg-[#FFB84D]"
+            : inv.status === "OVERSTOCKED"
+            ? "bg-[#7957FF]"
+            : "bg-[#26D99A]";
+
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            In Stock
-          </span>
+          <div className="inline-flex flex-col items-center gap-1 min-w-[78px]">
+            <span className="font-mono font-semibold text-sm text-[#F4F5FF] tabular-nums">
+              {inv.currentStock}
+            </span>
+            <div className="w-16 h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+              <div
+                style={{ width: `${pct}%` }}
+                className={`h-full rounded-full ${barColor}`}
+              />
+            </div>
+          </div>
         );
-      case "LOW_STOCK":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 shadow-xs whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-            Low Stock
-          </span>
-        );
-      case "OUT_OF_STOCK":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200 shadow-xs whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-            Out of Stock
-          </span>
-        );
-      case "OVERSTOCKED":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200 shadow-xs whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            Overstocked
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-slate-50 text-slate-700 border border-slate-200 shadow-xs whitespace-nowrap">
-            {status}
-          </span>
-        );
-    }
-  };
+      },
+    },
+    {
+      key: "safetyStock",
+      header: "Safety Stock",
+      align: "center",
+      sortable: true,
+      sortValue: (inv) => Number(inv.safetyStock || 0),
+      render: (inv) => (
+        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+          {inv.safetyStock}
+        </span>
+      ),
+    },
+    {
+      key: "reorderPoint",
+      header: "Reorder Point",
+      align: "center",
+      sortable: true,
+      sortValue: (inv) => Number(inv.reorderPoint || 0),
+      render: (inv) => (
+        <span className="font-mono text-xs font-semibold text-[#F4F5FF] tabular-nums">
+          {inv.reorderPoint}
+        </span>
+      ),
+    },
+    {
+      key: "optimalStockLevel",
+      header: "Optimal / Max",
+      align: "center",
+      sortable: true,
+      sortValue: (inv) => Number(inv.optimalStockLevel || 0),
+      render: (inv) => (
+        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+          {inv.optimalStockLevel}
+          {inv.maxStockLevel ? ` / ${inv.maxStockLevel}` : ""}
+        </span>
+      ),
+    },
+    {
+      key: "totalInventoryValue",
+      header: "Stock Value",
+      align: "right",
+      sortable: true,
+      sortValue: (inv) => Number(inv.totalInventoryValue || 0),
+      render: (inv) => (
+        <span className="font-mono font-medium text-[#F4F5FF] tabular-nums">
+          {formatCurrency(inv.totalInventoryValue)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      align: "center",
+      sortable: true,
+      render: (inv) => <StatusBadge status={inv.status} size="sm" />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "center",
+      render: (inv) => (
+        <div
+          className="flex items-center justify-center gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {onInspect && (
+            <IconButton
+              size="sm"
+              title="Inspect Inventory Details"
+              onClick={() => onInspect(inv)}
+            >
+              <Eye size={15} />
+            </IconButton>
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenAdjustModal(inv)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-medium bg-[#26D99A]/12 hover:bg-[#26D99A]/22 text-[#26D99A] border border-[#26D99A]/25 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <PlusCircle size={13} />
+            Adjust
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
-      <table className="w-full text-left border-collapse text-sm">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-xs tracking-wider">
-            <th className="py-3 px-4">SKU</th>
-            <th className="py-3 px-4">Product Name</th>
-            <th className="py-3 px-4 text-center">Current Stock</th>
-            <th className="py-3 px-4 text-center">Safety Stock</th>
-            <th className="py-3 px-4 text-center">Reorder Point (ROP)</th>
-            <th className="py-3 px-4 text-center">Optimal Level</th>
-            <th className="py-3 px-4 text-right">Inventory Value</th>
-            <th className="py-3 px-4 text-center whitespace-nowrap min-w-[130px]">Status</th>
-            <th className="py-3 px-4 text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 text-slate-700">
-          {inventory.length === 0 ? (
-            <tr>
-              <td colSpan={9} className="text-center py-8 text-slate-400">
-                No inventory records found.
-              </td>
-            </tr>
-          ) : (
-            inventory.map((inv) => (
-              <tr key={inv.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3 px-4 font-mono font-medium text-indigo-600">{inv.productSku}</td>
-                <td className="py-3 px-4 font-medium text-slate-900">{inv.productName}</td>
-                <td className="py-3 px-4 text-center">
-                  <span className={`font-bold text-base ${
-                    inv.currentStock === 0 ? "text-rose-600" :
-                    inv.currentStock <= inv.reorderPoint ? "text-amber-600" : "text-slate-800"
-                  }`}>
-                    {inv.currentStock}
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-center font-medium text-slate-500">{inv.safetyStock}</td>
-                <td className="py-3 px-4 text-center font-semibold text-slate-700">{inv.reorderPoint}</td>
-                <td className="py-3 px-4 text-center text-slate-600">{inv.optimalStockLevel}</td>
-                <td className="py-3 px-4 text-right font-medium text-slate-900">
-                  ₹{Number(inv.totalInventoryValue || 0).toFixed(2)}
-                </td>
-                <td className="py-3 px-4 text-center whitespace-nowrap min-w-[130px]">{getStatusBadge(inv.status)}</td>
-                <td className="py-3 px-4 text-center">
-                  <button
-                    onClick={() => onOpenAdjustModal(inv)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-md transition"
-                  >
-                    <PlusCircle size={14} /> Adjust / Restock
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={inventory}
+      loading={loading}
+      onRowClick={onInspect}
+      accent="emerald"
+      emptyIcon={Boxes}
+      emptyTitle="No inventory records match"
+      emptyDescription="Try changing your stock status filter or search query."
+      emptyAction={emptyAction}
+      footer={
+        onPageChange && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+          />
+        )
+      }
+    />
   );
 };
 

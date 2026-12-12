@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import InputField from "../common/InputField";
 import SelectField from "../common/SelectField";
+import { PrimaryButton } from "../ui/Button";
+import { Save } from "lucide-react";
 import { getAllCategories } from "../../services/categoryService";
 
 const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false }) => {
@@ -60,9 +62,12 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
     if (!formData.sku?.trim() && !isEdit) errs.sku = "SKU is required";
     if (!formData.name?.trim()) errs.name = "Product name is required";
     if (!formData.categoryId) errs.categoryId = "Category is required";
-    if (!formData.unitPrice || Number(formData.unitPrice) <= 0) errs.unitPrice = "Valid price > 0 required";
-    if (!formData.unitCost || Number(formData.unitCost) <= 0) errs.unitCost = "Valid cost > 0 required";
-    if (!formData.leadTimeDays || Number(formData.leadTimeDays) < 1) errs.leadTimeDays = "Lead time min 1 day";
+    if (!formData.unitPrice || Number(formData.unitPrice) <= 0)
+      errs.unitPrice = "Valid price > 0 required";
+    if (!formData.unitCost || Number(formData.unitCost) <= 0)
+      errs.unitCost = "Valid cost > 0 required";
+    if (!formData.leadTimeDays || Number(formData.leadTimeDays) < 1)
+      errs.leadTimeDays = "Lead time min 1 day";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -85,8 +90,20 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-2xl">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-[16px] bg-[#131A2B] border border-white/[0.08] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.6)] p-6 sm:p-7 max-w-3xl"
+    >
+      <div className="mb-5 pb-4 border-b border-white/[0.07]">
+        <h3 className="text-base font-semibold text-[#F4F5FF]">
+          {isEdit ? "Update SKU Parameters" : "Product & EOQ Specifications"}
+        </h3>
+        <p className="text-xs text-[#9BA6BD] mt-0.5">
+          Pricing, supplier lead time, and holding rate feed directly into EOQ calculations.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
         {!isEdit && (
           <InputField
             label="Product SKU"
@@ -165,7 +182,7 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
         />
 
         <InputField
-          label="Holding Cost Rate (e.g. 0.20 = 20%)"
+          label="Holding Cost Rate (0.20 = 20%)"
           name="holdingCostRate"
           type="number"
           step="0.01"
@@ -187,26 +204,24 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
         )}
       </div>
 
-      <div className="mt-4">
-        <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+      <div className="mt-1">
+        <label className="block text-xs font-medium text-[#9BA6BD] mb-1.5 tracking-wide">
+          Description
+        </label>
         <textarea
           name="description"
           rows={3}
           value={formData.description}
           onChange={handleChange}
-          placeholder="Optional product specifications, details..."
-          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          placeholder="Optional product specifications, hardware details, or supplier notes..."
+          className="w-full px-3.5 py-2.5 bg-[#0D1222] border border-white/[0.09] rounded-[10px] text-sm text-[#F4F5FF] placeholder-[#69758D] focus:outline-none focus:border-[#7957FF]/70 focus:ring-2 focus:ring-[#7957FF]/20 transition-all"
         />
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm disabled:opacity-50"
-        >
+      <div className="mt-6 pt-5 border-t border-white/[0.07] flex justify-end">
+        <PrimaryButton type="submit" loading={loading} icon={Save}>
           {loading ? "Saving..." : isEdit ? "Update Product" : "Create Product"}
-        </button>
+        </PrimaryButton>
       </div>
     </form>
   );

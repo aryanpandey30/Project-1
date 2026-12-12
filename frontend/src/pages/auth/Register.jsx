@@ -1,19 +1,19 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  BrainCircuit,
-  ArrowRight,
-  UserPlus,
-  User,
-  Mail,
-  Lock,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, UserPlus, User, Mail, Lock, Sparkles } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import InputField from "../../components/common/InputField";
 import SelectField from "../../components/common/SelectField";
 import { PrimaryButton } from "../../components/ui/Button";
+
+const BrandMark = () => (
+  <svg viewBox="0 0 36 36" className="w-9 h-9 shrink-0" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="var(--bg-overlay)" stroke="var(--border-strong)" strokeWidth="1" />
+    <path d="M9 24 L15 19 L19.5 21 L27 12" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="27" cy="12" r="2.5" fill="var(--accent)" />
+  </svg>
+);
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -25,6 +25,7 @@ const Register = () => {
     roleName: "ROLE_INVENTORY_MANAGER",
   });
   const [error, setError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ const Register = () => {
 
     if (formData.password.length < 6) {
       setError("Password must be at least 6 characters long");
+      setShakeKey((k) => k + 1);
       return;
     }
 
@@ -55,45 +57,50 @@ const Register = () => {
           err.response?.data?.errors?.email ||
           "Registration failed. Please check your information."
       );
+      setShakeKey((k) => k + 1);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#080B16] text-[#F4F5FF] flex midnight-grid">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex observatory-grain">
       {/* Left Brand Showcase */}
-      <div className="hidden lg:flex lg:w-[46%] relative flex-col justify-between p-12 bg-[#0D1222] border-r border-white/[0.075] overflow-hidden">
+      <div className="hidden lg:flex lg:w-[46%] relative flex-col justify-between p-12 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-[480px] h-[480px] rounded-full bg-[#7957FF]/12 blur-3xl"
+          className="pointer-events-none absolute -top-24 -left-24 w-[480px] h-[480px] rounded-full bg-[#C6F432]/[0.06] blur-3xl aurora-blob"
         />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7957FF] to-[#5B3FD9] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(121,87,255,0.4)]">
-            <BrainCircuit size={21} />
-          </div>
+          <BrandMark />
           <div>
-            <span className="font-semibold text-base text-[#F4F5FF]">DemandOpt AI</span>
-            <p className="text-xs text-[#69758D]">Enterprise Inventory Intelligence</p>
+            <span className="font-semibold text-base text-[var(--text-primary)]">
+              DemandOpt AI
+            </span>
+            <p className="text-xs text-[var(--text-muted)]">Inventory Observatory</p>
           </div>
         </div>
 
         <div className="relative z-10 max-w-md space-y-5 my-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#42D6FF]/12 border border-[#42D6FF]/25 text-xs font-medium text-[#42D6FF]">
-            <Sparkles size={12} />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs font-medium text-[var(--accent-ink)]">
+            <Sparkles size={12} strokeWidth={1.5} />
             Operator Onboarding
           </span>
-          <h1 className="text-3xl font-semibold text-[#F4F5FF] tracking-tight leading-snug">
-            Deploy intelligent inventory operations for your team.
+          <h1 className="text-3xl xl:text-[38px] font-semibold text-[var(--text-primary)] tracking-[-0.02em] leading-[1.15]">
+            Deploy intelligent inventory operations with{" "}
+            <em className="font-display italic font-normal text-[var(--accent-ink)]">
+              clarity
+            </em>
+            .
           </h1>
-          <p className="text-sm text-[#9BA6BD] leading-relaxed">
-            Provision role-based access for inventory managers or system administrators to manage
-            catalog SKUs, track real-time stock, and run ML demand predictions.
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            Provision role-based access for inventory managers or administrators to manage catalog
+            SKUs, monitor stock health, and execute ML demand predictions.
           </p>
         </div>
 
-        <div className="relative z-10 text-xs text-[#69758D] font-mono">
+        <div className="relative z-10 text-xs text-[var(--text-muted)] font-mono">
           DemandOpt AI · Secure JWT Authentication
         </div>
       </div>
@@ -101,35 +108,38 @@ const Register = () => {
       {/* Right Form */}
       <div className="flex-1 flex flex-col justify-center items-center p-5 sm:p-10">
         <motion.div
+          key={shakeKey}
           initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
+          animate={
+            shakeKey > 0
+              ? { opacity: 1, y: 0, x: [0, -8, 8, -5, 5, 0] }
+              : { opacity: 1, y: 0, x: 0 }
+          }
+          transition={{ duration: shakeKey > 0 ? 0.36 : 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-lg"
         >
           <div className="lg:hidden flex items-center justify-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#7957FF] to-[#5B3FD9] text-white flex items-center justify-center">
-              <BrainCircuit size={19} />
-            </div>
-            <span className="text-lg font-semibold text-[#F4F5FF]">DemandOpt AI</span>
+            <BrandMark />
+            <span className="text-lg font-semibold text-[var(--text-primary)]">
+              DemandOpt AI
+            </span>
           </div>
 
-          <div className="rounded-[18px] bg-[#131A2B] border border-white/[0.085] shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] p-7 sm:p-8">
+          <div className="rounded-[20px] bg-[var(--bg-glass)] backdrop-blur-xl border border-[var(--border-strong)] shadow-[var(--shadow-overlay)] p-7 sm:p-8">
             <div className="flex items-center gap-2.5 mb-1">
-              <div className="p-2 rounded-lg bg-[#7957FF]/12 text-[#9177FF] border border-[#7957FF]/25">
-                <UserPlus size={16} />
-              </div>
-              <h2 className="text-xl font-semibold text-[#F4F5FF] tracking-tight">
+              <UserPlus size={16} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
+              <h2 className="font-display text-3xl text-[var(--text-primary)] tracking-[-0.02em]">
                 Create Operator Account
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-[#9BA6BD] mb-6">
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mb-6">
               Register your profile to access DemandOpt AI workflows
             </p>
 
             {error && (
               <div
                 role="alert"
-                className="mb-4 p-3.5 rounded-[10px] bg-[#FF647C]/12 border border-[#FF647C]/30 text-[#FF647C] text-xs font-medium"
+                className="mb-4 p-3.5 rounded-[10px] bg-rose-400/10 border border-rose-400/30 text-[var(--status-critical)] text-xs font-medium"
               >
                 {error}
               </div>
@@ -216,11 +226,11 @@ const Register = () => {
               </PrimaryButton>
             </form>
 
-            <div className="mt-5 text-center text-xs text-[#9BA6BD]">
+            <div className="mt-5 text-center text-xs text-[var(--text-secondary)]">
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="text-[#9177FF] hover:text-[#42D6FF] font-medium transition-colors"
+                className="text-[var(--accent-ink)] hover:underline font-medium"
               >
                 Sign In here
               </Link>

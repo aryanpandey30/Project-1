@@ -24,7 +24,7 @@ import ProductTable from "../../components/product/ProductTable";
 import { getAllProducts, deleteProduct } from "../../services/productService";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber } from "../../design/tokens";
+import { formatCurrency, formatNumber, getCategoryTone } from "../../design/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -151,7 +151,7 @@ const ProductList = () => {
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
         <PageHeader
           title="Product Catalog"
-          subtitle="Manage your product portfolio, supplier lead times, and cost parameters."
+          subtitle="SKU portfolio, unit economics, and supplier lead-time parameters."
           accent="products"
           icon={Package}
           badge={`${products.length} SKUs`}
@@ -206,13 +206,13 @@ const ProductList = () => {
               formatter={(v) => formatCurrency(v)}
               subtitle="Based on unit purchase cost"
               icon={IndianRupee}
-              accent="blue"
+              accent="cyan"
             />
           </div>
         )}
 
         {/* Filter Toolbar */}
-        <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="rounded-[14px] surface-raised p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
@@ -306,65 +306,67 @@ const ProductList = () => {
         {selectedProduct && (
           <div className="space-y-5">
             {selectedProduct.description && (
-              <div className="p-4 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <p className="text-[11px] font-mono uppercase tracking-wider text-[#69758D] mb-1">
-                  Specification
-                </p>
-                <p className="text-sm text-[#9BA6BD] leading-relaxed">
+              <div className="p-4 rounded-[12px] surface-raised">
+                <p className="micro-label mb-1">Specification</p>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                   {selectedProduct.description}
                 </p>
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Selling Price</span>
-                <span className="text-lg font-mono font-semibold text-[#F4F5FF] tabular-nums">
+              <div className="p-3.5 rounded-[12px] surface-raised">
+                <span className="micro-label block">Selling Price</span>
+                <span className="text-lg font-mono font-semibold text-[var(--text-primary)] tabular-nums mt-1 block">
                   {formatCurrency(selectedProduct.unitPrice)}
                 </span>
               </div>
-              <div className="p-3.5 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Purchase Cost</span>
-                <span className="text-lg font-mono font-semibold text-[#9BA6BD] tabular-nums">
+              <div className="p-3.5 rounded-[12px] surface-raised">
+                <span className="micro-label block">Purchase Cost</span>
+                <span className="text-lg font-mono font-semibold text-[var(--text-secondary)] tabular-nums mt-1 block">
                   {formatCurrency(selectedProduct.unitCost)}
                 </span>
               </div>
-              <div className="p-3.5 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Gross Margin</span>
-                <span className="text-lg font-mono font-semibold text-[#26D99A] tabular-nums">
+              <div className="p-3.5 rounded-[12px] surface-raised">
+                <span className="micro-label block">Gross Margin</span>
+                <span className="text-lg font-mono font-semibold text-[var(--status-healthy)] tabular-nums mt-1 block">
                   {selectedMarginPct}%
                 </span>
               </div>
-              <div className="p-3.5 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Current Stock</span>
-                <span className="text-lg font-mono font-semibold text-blue-400 tabular-nums">
+              <div className="p-3.5 rounded-[12px] surface-raised">
+                <span className="micro-label block">Current Stock</span>
+                <span className="text-lg font-mono font-semibold text-[var(--accent-ink)] tabular-nums mt-1 block">
                   {selectedProduct.currentStock ?? 0} units
                 </span>
               </div>
             </div>
 
-            <div className="rounded-[12px] bg-[#131A2B] border border-white/[0.07] divide-y divide-white/[0.06] text-xs">
+            <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Category</span>
-                <span className="font-medium text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Category</span>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-[6px] border text-[11px] font-medium ${getCategoryTone(
+                    selectedProduct.category?.name || "General"
+                  )}`}
+                >
                   {selectedProduct.category?.name || "General"}
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Supplier Lead Time</span>
-                <span className="font-mono text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Supplier Lead Time</span>
+                <span className="font-mono text-[var(--text-primary)]">
                   {selectedProduct.leadTimeDays} days
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Ordering / Setup Cost</span>
-                <span className="font-mono text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Ordering / Setup Cost</span>
+                <span className="font-mono text-[var(--text-primary)]">
                   {formatCurrency(selectedProduct.orderCost)}
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Annual Holding Rate</span>
-                <span className="font-mono text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Annual Holding Rate</span>
+                <span className="font-mono text-[var(--text-primary)]">
                   {(Number(selectedProduct.holdingCostRate || 0) * 100).toFixed(0)}%
                 </span>
               </div>

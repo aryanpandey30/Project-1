@@ -73,9 +73,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         return;
       }
       if (it.quantity > it.maxStock) {
-        setError(
-          `Quantity (${it.quantity}) exceeds available stock (${it.maxStock})`
-        );
+        setError(`Quantity (${it.quantity}) exceeds available stock (${it.maxStock})`);
         return;
       }
     }
@@ -94,7 +92,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-[16px] bg-[#131A2B] border border-white/[0.08] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.6)] p-6 sm:p-7 max-w-3xl"
+      className="rounded-[14px] surface-raised p-6 sm:p-7 max-w-3xl"
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <InputField
@@ -112,10 +110,10 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         />
       </div>
 
-      <div className="border-t border-white/[0.07] pt-5 mb-5">
+      <div className="border-t border-[var(--border-subtle)] pt-5 mb-5">
         <div className="flex justify-between items-center mb-3.5">
-          <h4 className="text-sm font-semibold text-[#F4F5FF] flex items-center gap-2">
-            <ShoppingCart size={16} className="text-sky-400" />
+          <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+            <ShoppingCart size={15} strokeWidth={1.5} className="text-[var(--status-overstock)]" />
             Order Line Items
           </h4>
           <SecondaryButton size="sm" icon={Plus} onClick={addItemRow}>
@@ -124,7 +122,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-[10px] bg-[#FF647C]/12 border border-[#FF647C]/30 text-[#FF647C] text-xs font-medium">
+          <div className="mb-4 p-3 rounded-[10px] bg-rose-400/10 border border-rose-400/30 text-[var(--status-critical)] text-xs font-medium">
             {error}
           </div>
         )}
@@ -133,7 +131,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
           {items.map((row, idx) => (
             <div
               key={idx}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3.5 rounded-[12px] bg-[#0D1222] border border-white/[0.075]"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3.5 rounded-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)]"
             >
               <div className="flex-1 min-w-0">
                 <SelectField
@@ -162,7 +160,7 @@ const SaleForm = ({ onSubmit, loading = false }) => {
                 />
               </div>
 
-              <div className="w-full sm:w-28 text-right font-mono font-semibold text-sm text-[#F4F5FF] tabular-nums">
+              <div className="w-full sm:w-28 text-right font-mono font-semibold text-sm text-[var(--text-primary)] tabular-nums">
                 {formatCurrency(row.unitPrice * (row.quantity || 0))}
               </div>
 
@@ -173,17 +171,17 @@ const SaleForm = ({ onSubmit, loading = false }) => {
                 onClick={() => removeItemRow(idx)}
                 disabled={items.length === 1}
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} strokeWidth={1.5} />
               </IconButton>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="border-t border-white/[0.07] pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div className="border-t border-[var(--border-subtle)] pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div>
-          <span className="text-xs text-[#69758D] block">Order Grand Total</span>
-          <span className="text-2xl font-mono font-semibold text-sky-400 tabular-nums">
+          <span className="micro-label block">Order Grand Total</span>
+          <span className="font-display text-3xl text-[var(--accent-ink)] tabular-nums">
             {formatCurrency(calculateTotal())}
           </span>
         </div>

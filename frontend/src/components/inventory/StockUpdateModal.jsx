@@ -56,7 +56,7 @@ const StockUpdateModal = ({ item, isOpen, onClose, onSave }) => {
       title="Adjust Inventory Stock"
       subtitle={`${item.productSku} · ${item.productName}`}
       icon={Boxes}
-      accentColor="text-[#26D99A] bg-[#26D99A]/12 border-[#26D99A]/25"
+      accentColor="text-[var(--status-healthy)] bg-emerald-400/12 border-emerald-400/30"
       maxWidth="max-w-md"
       footer={
         <>
@@ -76,20 +76,16 @@ const StockUpdateModal = ({ item, isOpen, onClose, onSave }) => {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-[12px] bg-[#0D1222] border border-white/[0.075] flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-[10px] surface-raised flex items-center justify-between gap-3">
           <div>
-            <span className="text-[11px] uppercase tracking-wider text-[#69758D] block">
-              Current Stock
-            </span>
-            <span className="text-lg font-mono font-semibold text-[#F4F5FF] tabular-nums">
+            <span className="micro-label block">Current Stock</span>
+            <span className="text-lg font-mono font-semibold text-[var(--text-primary)] tabular-nums">
               {item.currentStock} units
             </span>
           </div>
           <div className="text-right">
-            <span className="text-[11px] uppercase tracking-wider text-[#69758D] block mb-1">
-              Projected
-            </span>
-            <span className="text-sm font-mono font-semibold text-[#26D99A] tabular-nums">
+            <span className="micro-label block mb-0.5">Projected</span>
+            <span className="text-sm font-mono font-semibold text-[var(--status-healthy)] tabular-nums">
               {projectedStock} units
             </span>
           </div>

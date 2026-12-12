@@ -26,7 +26,7 @@ import {
 import SaleTable from "../../components/sale/SaleTable";
 import { getAllSales } from "../../services/saleService";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber } from "../../design/tokens";
+import { formatCurrency, formatNumber, formatRelativeTime } from "../../design/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -219,7 +219,7 @@ const SalesList = () => {
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
         <PageHeader
           title="Sales Analytics"
-          subtitle="Explore historical transactions and understand product-level demand patterns."
+          subtitle="Historical order velocity and SKU revenue distribution."
           accent="sales"
           icon={ShoppingCart}
           badge={`${filteredSales.length} orders`}
@@ -263,7 +263,7 @@ const SalesList = () => {
               formatter={(v) => formatNumber(Math.round(v))}
               subtitle="Cumulative demand volume"
               icon={Package}
-              accent="cyan"
+              accent="emerald"
             />
             <MetricCard
               priority="primary"
@@ -273,7 +273,7 @@ const SalesList = () => {
               formatter={(v) => formatCurrency(v)}
               subtitle="Transaction order total"
               icon={IndianRupee}
-              accent="sky"
+              accent="cyan"
               sparklineData={salesTrendData.map((d) => d.revenue)}
             />
             <MetricCard
@@ -294,33 +294,28 @@ const SalesList = () => {
             <div className="lg:col-span-2">
               <ChartCard
                 title="Sales Demand & Revenue Timeline"
-                subtitle="Chronological sales activity powering demand model training"
+                subtitle="Chronological sales activity feeding demand models"
                 height="h-68"
                 isEmpty={salesTrendData.length === 0}
                 actions={
-                  <div className="inline-flex items-center p-0.5 bg-[#0D1222] border border-white/[0.08] rounded-[9px]">
-                    <button
-                      type="button"
-                      onClick={() => setTrendMetric("revenue")}
-                      className={`px-2.5 py-1 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
-                        trendMetric === "revenue"
-                          ? "bg-[#192238] text-[#F4F5FF]"
-                          : "text-[#9BA6BD] hover:text-[#F4F5FF]"
-                      }`}
-                    >
-                      Revenue
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTrendMetric("units")}
-                      className={`px-2.5 py-1 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
-                        trendMetric === "units"
-                          ? "bg-[#192238] text-[#F4F5FF]"
-                          : "text-[#9BA6BD] hover:text-[#F4F5FF]"
-                      }`}
-                    >
-                      Units
-                    </button>
+                  <div className="inline-flex items-center p-0.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[10px]">
+                    {[
+                      { id: "revenue", label: "Revenue" },
+                      { id: "units", label: "Units" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setTrendMetric(opt.id)}
+                        className={`px-2.5 py-1 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
+                          trendMetric === opt.id
+                            ? "bg-[var(--bg-overlay)] text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
                 }
               >
@@ -330,7 +325,7 @@ const SalesList = () => {
                   dataKey={trendMetric}
                   xKey="date"
                   accentHex="#38BDF8"
-                  secondaryHex="#7957FF"
+                  secondaryHex="#8B7CFF"
                   seriesLabel={trendMetric === "revenue" ? "Revenue" : "Units Sold"}
                   isCurrency={trendMetric === "revenue"}
                 />
@@ -339,7 +334,7 @@ const SalesList = () => {
 
             <ChartCard
               title="Top Products by Revenue"
-              subtitle="Highest grossing SKUs in selected range"
+              subtitle="Highest grossing SKUs in range"
               height="h-68"
               isEmpty={topProductsData.length === 0}
             >
@@ -353,7 +348,7 @@ const SalesList = () => {
         )}
 
         {/* Filter Controls */}
-        <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] p-4 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        <div className="rounded-[14px] surface-raised p-4 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <SearchInput
               value={searchTerm}
@@ -418,26 +413,22 @@ const SalesList = () => {
         isOpen={!!selectedSale}
         onClose={() => setSelectedSale(null)}
         title={selectedSale?.saleCode || "Transaction Details"}
-        subtitle={`${selectedSale?.saleDate || ""} · Operator: ${
-          selectedSale?.createdByUsername || "System"
-        }`}
+        subtitle={`${selectedSale?.saleDate || ""} (${formatRelativeTime(
+          selectedSale?.saleDate
+        )}) · ${selectedSale?.createdByUsername || "System"}`}
       >
         {selectedSale && (
           <div className="space-y-5">
-            <div className="p-4 rounded-[12px] bg-[#131A2B] border border-white/[0.07] flex items-center justify-between">
+            <div className="p-4 rounded-[12px] surface-raised flex items-center justify-between">
               <div>
-                <span className="text-[11px] uppercase tracking-wider text-[#69758D] block">
-                  Order Grand Total
-                </span>
-                <span className="text-2xl font-mono font-semibold text-sky-400 tabular-nums">
+                <span className="micro-label block">Order Grand Total</span>
+                <span className="font-display text-3xl text-[var(--status-overstock)] tabular-nums mt-1 block">
                   {formatCurrency(selectedSale.totalAmount)}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[11px] uppercase tracking-wider text-[#69758D] block">
-                  Total Units
-                </span>
-                <span className="text-xl font-mono font-semibold text-[#F4F5FF] tabular-nums">
+                <span className="micro-label block">Total Units</span>
+                <span className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-1 block">
                   {selectedSale.items?.reduce(
                     (acc, it) => acc + Number(it.quantity || 0),
                     0
@@ -447,33 +438,31 @@ const SalesList = () => {
             </div>
 
             {selectedSale.notes && (
-              <div className="p-3.5 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] font-mono uppercase text-[#69758D] block mb-1">
-                  Reference Notes
-                </span>
-                <p className="text-xs text-[#9BA6BD]">{selectedSale.notes}</p>
+              <div className="p-3.5 rounded-[12px] surface-raised">
+                <span className="micro-label block mb-1">Reference Notes</span>
+                <p className="text-xs text-[var(--text-secondary)]">{selectedSale.notes}</p>
               </div>
             )}
 
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9BA6BD]">
+              <h4 className="micro-label">
                 Line Items ({selectedSale.items?.length || 0})
               </h4>
-              <div className="rounded-[12px] bg-[#131A2B] border border-white/[0.07] divide-y divide-white/[0.06]">
+              <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)]">
                 {selectedSale.items?.map((it, idx) => (
                   <div
                     key={it.id || idx}
                     className="p-3.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium text-[#F4F5FF] truncate">
+                      <p className="font-medium text-[var(--text-primary)] truncate">
                         {it.productName}
                       </p>
-                      <p className="font-mono text-[11px] text-[#69758D] mt-0.5">
+                      <p className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
                         {it.productSku} · {it.quantity} × {formatCurrency(it.unitPrice)}
                       </p>
                     </div>
-                    <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums shrink-0">
+                    <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
                       {formatCurrency(
                         it.subtotal || Number(it.unitPrice) * Number(it.quantity)
                       )}

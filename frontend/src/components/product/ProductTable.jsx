@@ -6,7 +6,7 @@ import DataTable from "../ui/DataTable";
 import StatusBadge from "../ui/StatusBadge";
 import { IconButton } from "../ui/Button";
 import Pagination from "../common/Pagination";
-import { formatCurrency } from "../../design/tokens";
+import { formatCurrency, getCategoryTone } from "../../design/tokens";
 
 const ProductTable = ({
   products = [],
@@ -27,8 +27,9 @@ const ProductTable = ({
       key: "sku",
       header: "SKU",
       sortable: true,
+      headerClassName: "min-w-[110px]",
       render: (p) => (
-        <span className="font-mono text-xs font-semibold text-blue-400">
+        <span className="font-mono text-xs font-semibold text-[var(--accent-ink)] whitespace-nowrap">
           {p.sku}
         </span>
       ),
@@ -37,11 +38,17 @@ const ProductTable = ({
       key: "name",
       header: "Product",
       sortable: true,
+      headerClassName: "min-w-[200px]",
       render: (p) => (
         <div className="min-w-[180px]">
-          <p className="font-medium text-[#F4F5FF] leading-snug">{p.name}</p>
+          <p className="font-medium text-[var(--text-primary)] leading-snug" title={p.name}>
+            {p.name}
+          </p>
           {p.description && (
-            <p className="text-xs text-[#69758D] truncate max-w-[260px] mt-0.5">
+            <p
+              title={p.description}
+              className="text-xs text-[var(--text-muted)] truncate max-w-[260px] mt-0.5"
+            >
               {p.description}
             </p>
           )}
@@ -53,11 +60,18 @@ const ProductTable = ({
       header: "Category",
       sortable: true,
       sortValue: (p) => p.category?.name || "General",
-      render: (p) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-xs text-[#9BA6BD]">
-          {p.category?.name || "General"}
-        </span>
-      ),
+      render: (p) => {
+        const name = p.category?.name || "General";
+        return (
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-[6px] border text-[11px] font-medium whitespace-nowrap ${getCategoryTone(
+              name
+            )}`}
+          >
+            {name}
+          </span>
+        );
+      },
     },
     {
       key: "unitPrice",
@@ -66,7 +80,7 @@ const ProductTable = ({
       sortable: true,
       sortValue: (p) => Number(p.unitPrice || 0),
       render: (p) => (
-        <span className="font-mono font-medium text-[#F4F5FF] tabular-nums">
+        <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
           {formatCurrency(p.unitPrice)}
         </span>
       ),
@@ -78,7 +92,7 @@ const ProductTable = ({
       sortable: true,
       sortValue: (p) => Number(p.unitCost || 0),
       render: (p) => (
-        <span className="font-mono text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {formatCurrency(p.unitCost)}
         </span>
       ),
@@ -86,11 +100,11 @@ const ProductTable = ({
     {
       key: "leadTimeDays",
       header: "Lead Time",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (p) => Number(p.leadTimeDays || 0),
       render: (p) => (
-        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {p.leadTimeDays}d
         </span>
       ),
@@ -98,20 +112,38 @@ const ProductTable = ({
     {
       key: "currentStock",
       header: "Stock",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (p) => Number(p.currentStock || 0),
-      render: (p) => (
-        <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
-          {p.currentStock ?? 0}
-        </span>
-      ),
+      render: (p) => {
+        const qty = Number(p.currentStock || 0);
+        const pct = Math.min(100, Math.round((qty / 120) * 100));
+        const barColor =
+          p.stockStatus === "OUT_OF_STOCK"
+            ? "bg-[var(--status-critical)]"
+            : p.stockStatus === "LOW_STOCK"
+            ? "bg-[var(--status-low)]"
+            : p.stockStatus === "OVERSTOCKED"
+            ? "bg-[var(--status-overstock)]"
+            : "bg-[var(--status-healthy)]";
+
+        return (
+          <div className="inline-flex flex-col items-end gap-1 min-w-[68px]">
+            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              {qty}
+            </span>
+            <div className="w-14 h-1 rounded-full bg-[var(--bg-overlay)] overflow-hidden">
+              <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${barColor}`} />
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: "stockStatus",
       header: "Status",
-      align: "center",
       sortable: true,
+      headerClassName: "min-w-[120px]",
       render: (p) => <StatusBadge status={p.stockStatus} size="sm" />,
     },
     {
@@ -120,32 +152,39 @@ const ProductTable = ({
       align: "center",
       render: (p) => (
         <div
-          className="flex items-center justify-center gap-1"
+          className="flex items-center justify-center gap-1 sm:opacity-0 sm:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
           onClick={(e) => e.stopPropagation()}
         >
           {onInspect && (
             <IconButton
               size="sm"
               title="View Product Details"
+              ariaLabel={`View details for ${p.name}`}
               onClick={() => onInspect(p)}
             >
-              <Eye size={15} />
+              <Eye size={14} strokeWidth={1.5} />
             </IconButton>
           )}
           {isAdmin && (
             <>
               <Link to={`/products/edit/${p.id}`} title="Edit Product">
-                <IconButton size="sm" variant="primary" title="Edit Product">
-                  <Edit2 size={15} />
+                <IconButton
+                  size="sm"
+                  variant="primary"
+                  title="Edit Product"
+                  ariaLabel={`Edit ${p.name}`}
+                >
+                  <Edit2 size={14} strokeWidth={1.5} />
                 </IconButton>
               </Link>
               <IconButton
                 size="sm"
                 variant="danger"
                 title="Delete Product"
+                ariaLabel={`Delete ${p.name}`}
                 onClick={() => onDelete(p)}
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} strokeWidth={1.5} />
               </IconButton>
             </>
           )}
@@ -162,8 +201,8 @@ const ProductTable = ({
       onRowClick={onInspect}
       accent="blue"
       emptyIcon={Package}
-      emptyTitle="No matching products found"
-      emptyDescription="Try clearing your search or filters, or add a new SKU to the catalog."
+      emptyTitle="No matching products"
+      emptyDescription="Adjust active search or filters, or add a new SKU to your catalog."
       emptyAction={emptyAction}
       footer={
         onPageChange && (

@@ -92,13 +92,13 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-[16px] bg-[#131A2B] border border-white/[0.08] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.6)] p-6 sm:p-7 max-w-3xl"
+      className="rounded-[14px] surface-raised p-6 sm:p-7 max-w-3xl"
     >
-      <div className="mb-5 pb-4 border-b border-white/[0.07]">
-        <h3 className="text-base font-semibold text-[#F4F5FF]">
+      <div className="mb-5 pb-4 border-b border-[var(--border-subtle)]">
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">
           {isEdit ? "Update SKU Parameters" : "Product & EOQ Specifications"}
         </h3>
-        <p className="text-xs text-[#9BA6BD] mt-0.5">
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
           Pricing, supplier lead time, and holding rate feed directly into EOQ calculations.
         </p>
       </div>
@@ -205,7 +205,7 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
       </div>
 
       <div className="mt-1">
-        <label className="block text-xs font-medium text-[#9BA6BD] mb-1.5 tracking-wide">
+        <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-1.5">
           Description
         </label>
         <textarea
@@ -214,11 +214,11 @@ const ProductForm = ({ initialData, onSubmit, isEdit = false, loading = false })
           value={formData.description}
           onChange={handleChange}
           placeholder="Optional product specifications, hardware details, or supplier notes..."
-          className="w-full px-3.5 py-2.5 bg-[#0D1222] border border-white/[0.09] rounded-[10px] text-sm text-[#F4F5FF] placeholder-[#69758D] focus:outline-none focus:border-[#7957FF]/70 focus:ring-2 focus:ring-[#7957FF]/20 transition-all"
+          className="w-full px-3.5 py-2.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[10px] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.22)] focus:outline-none focus:border-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-all"
         />
       </div>
 
-      <div className="mt-6 pt-5 border-t border-white/[0.07] flex justify-end">
+      <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] flex justify-end">
         <PrimaryButton type="submit" loading={loading} icon={Save}>
           {loading ? "Saving..." : isEdit ? "Update Product" : "Create Product"}
         </PrimaryButton>

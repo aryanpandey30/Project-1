@@ -3,7 +3,7 @@ import { Receipt, Eye, ShoppingCart } from "lucide-react";
 import DataTable from "../ui/DataTable";
 import { IconButton } from "../ui/Button";
 import Pagination from "../common/Pagination";
-import { formatCurrency } from "../../design/tokens";
+import { formatCurrency, formatRelativeTime } from "../../design/tokens";
 
 const SaleTable = ({
   sales = [],
@@ -21,9 +21,10 @@ const SaleTable = ({
       key: "saleCode",
       header: "Transaction ID",
       sortable: true,
+      headerClassName: "min-w-[155px]",
       render: (s) => (
-        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
-          <Receipt size={14} className="text-[#69758D]" />
+        <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-[var(--status-overstock)] whitespace-nowrap">
+          <Receipt size={13} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
           {s.saleCode}
         </span>
       ),
@@ -32,8 +33,12 @@ const SaleTable = ({
       key: "saleDate",
       header: "Date",
       sortable: true,
+      headerClassName: "min-w-[118px]",
       render: (s) => (
-        <span className="font-mono text-xs text-[#9BA6BD] whitespace-nowrap">
+        <span
+          title={formatRelativeTime(s.saleDate)}
+          className="font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap inline-block min-w-[96px]"
+        >
           {s.saleDate}
         </span>
       ),
@@ -41,15 +46,22 @@ const SaleTable = ({
     {
       key: "items",
       header: "Products & Line Items",
+      headerClassName: "min-w-[220px]",
       render: (s) => {
         const summary =
-          s.items?.map((it) => `${it.productName} (×${it.quantity})`).join(", ") ||
-          "—";
+          s.items?.map((it) => `${it.productName} (×${it.quantity})`).join(", ") || "—";
         return (
           <div className="max-w-xs sm:max-w-sm">
-            <p className="text-xs text-[#F4F5FF] truncate">{summary}</p>
+            <p className="text-xs text-[var(--text-primary)] truncate" title={summary}>
+              {summary}
+            </p>
             {s.notes && (
-              <p className="text-[11px] text-[#69758D] truncate mt-0.5">{s.notes}</p>
+              <p
+                title={s.notes}
+                className="text-[11px] text-[var(--text-muted)] truncate mt-0.5"
+              >
+                {s.notes}
+              </p>
             )}
           </div>
         );
@@ -58,7 +70,7 @@ const SaleTable = ({
     {
       key: "totalQuantity",
       header: "Units",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (s) =>
         s.items?.reduce((acc, it) => acc + Number(it.quantity || 0), 0) || 0,
@@ -66,7 +78,7 @@ const SaleTable = ({
         const totalQty =
           s.items?.reduce((acc, it) => acc + Number(it.quantity || 0), 0) || 0;
         return (
-          <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
+          <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
             {totalQty}
           </span>
         );
@@ -77,9 +89,10 @@ const SaleTable = ({
       header: "Total Amount",
       align: "right",
       sortable: true,
+      headerClassName: "min-w-[130px]",
       sortValue: (s) => Number(s.totalAmount || 0),
       render: (s) => (
-        <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
+        <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
           {formatCurrency(s.totalAmount)}
         </span>
       ),
@@ -89,7 +102,7 @@ const SaleTable = ({
       header: "Operator",
       sortable: true,
       render: (s) => (
-        <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.07] text-[#9BA6BD]">
+        <span className="text-xs font-mono px-2 py-0.5 rounded-[6px] bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-nowrap">
           {s.createdByUsername || "System"}
         </span>
       ),
@@ -99,13 +112,17 @@ const SaleTable = ({
       header: "Details",
       align: "center",
       render: (s) => (
-        <div onClick={(e) => e.stopPropagation()} className="flex justify-center">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex justify-center sm:opacity-0 sm:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
+        >
           <IconButton
             size="sm"
             title="View Transaction Breakdown"
+            ariaLabel={`View transaction ${s.saleCode}`}
             onClick={() => onInspect?.(s)}
           >
-            <Eye size={15} />
+            <Eye size={14} strokeWidth={1.5} />
           </IconButton>
         </div>
       ),

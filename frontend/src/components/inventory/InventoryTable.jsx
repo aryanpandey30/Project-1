@@ -23,8 +23,9 @@ const InventoryTable = ({
       key: "productSku",
       header: "SKU",
       sortable: true,
+      headerClassName: "min-w-[110px]",
       render: (inv) => (
-        <span className="font-mono text-xs font-semibold text-[#26D99A]">
+        <span className="font-mono text-xs font-semibold text-[var(--status-healthy)] whitespace-nowrap">
           {inv.productSku}
         </span>
       ),
@@ -33,11 +34,14 @@ const InventoryTable = ({
       key: "productName",
       header: "Product",
       sortable: true,
+      headerClassName: "min-w-[200px]",
       render: (inv) => (
         <div className="min-w-[170px]">
-          <p className="font-medium text-[#F4F5FF] leading-snug">{inv.productName}</p>
+          <p className="font-medium text-[var(--text-primary)] leading-snug" title={inv.productName}>
+            {inv.productName}
+          </p>
           {inv.categoryName && (
-            <p className="text-[11px] text-[#69758D] mt-0.5">{inv.categoryName}</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{inv.categoryName}</p>
           )}
         </div>
       ),
@@ -45,31 +49,28 @@ const InventoryTable = ({
     {
       key: "currentStock",
       header: "Current Stock",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (inv) => Number(inv.currentStock || 0),
       render: (inv) => {
         const opt = Math.max(1, Number(inv.optimalStockLevel || inv.maxStockLevel || 100));
         const pct = Math.min(100, Math.round((Number(inv.currentStock || 0) / opt) * 100));
         const barColor =
-          inv.currentStock === 0
-            ? "bg-[#FF647C]"
-            : inv.currentStock <= inv.reorderPoint
-            ? "bg-[#FFB84D]"
+          inv.currentStock === 0 || inv.status === "OUT_OF_STOCK"
+            ? "bg-[var(--status-critical)]"
+            : inv.status === "LOW_STOCK" || inv.currentStock <= inv.reorderPoint
+            ? "bg-[var(--status-low)]"
             : inv.status === "OVERSTOCKED"
-            ? "bg-[#7957FF]"
-            : "bg-[#26D99A]";
+            ? "bg-[var(--status-overstock)]"
+            : "bg-[var(--status-healthy)]";
 
         return (
-          <div className="inline-flex flex-col items-center gap-1 min-w-[78px]">
-            <span className="font-mono font-semibold text-sm text-[#F4F5FF] tabular-nums">
+          <div className="inline-flex flex-col items-end gap-1 min-w-[78px]">
+            <span className="font-mono font-semibold text-sm text-[var(--text-primary)] tabular-nums">
               {inv.currentStock}
             </span>
-            <div className="w-16 h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-              <div
-                style={{ width: `${pct}%` }}
-                className={`h-full rounded-full ${barColor}`}
-              />
+            <div className="w-16 h-1 rounded-full bg-[var(--bg-overlay)] overflow-hidden">
+              <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${barColor}`} />
             </div>
           </div>
         );
@@ -78,23 +79,23 @@ const InventoryTable = ({
     {
       key: "safetyStock",
       header: "Safety Stock",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (inv) => Number(inv.safetyStock || 0),
       render: (inv) => (
-        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
           {inv.safetyStock}
         </span>
       ),
     },
     {
       key: "reorderPoint",
-      header: "Reorder Point",
-      align: "center",
+      header: "ROP",
+      align: "right",
       sortable: true,
       sortValue: (inv) => Number(inv.reorderPoint || 0),
       render: (inv) => (
-        <span className="font-mono text-xs font-semibold text-[#F4F5FF] tabular-nums">
+        <span className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
           {inv.reorderPoint}
         </span>
       ),
@@ -102,11 +103,11 @@ const InventoryTable = ({
     {
       key: "optimalStockLevel",
       header: "Optimal / Max",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (inv) => Number(inv.optimalStockLevel || 0),
       render: (inv) => (
-        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {inv.optimalStockLevel}
           {inv.maxStockLevel ? ` / ${inv.maxStockLevel}` : ""}
         </span>
@@ -119,7 +120,7 @@ const InventoryTable = ({
       sortable: true,
       sortValue: (inv) => Number(inv.totalInventoryValue || 0),
       render: (inv) => (
-        <span className="font-mono font-medium text-[#F4F5FF] tabular-nums">
+        <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
           {formatCurrency(inv.totalInventoryValue)}
         </span>
       ),
@@ -127,8 +128,8 @@ const InventoryTable = ({
     {
       key: "status",
       header: "Status",
-      align: "center",
       sortable: true,
+      headerClassName: "min-w-[125px]",
       render: (inv) => <StatusBadge status={inv.status} size="sm" />,
     },
     {
@@ -141,20 +142,23 @@ const InventoryTable = ({
           onClick={(e) => e.stopPropagation()}
         >
           {onInspect && (
-            <IconButton
-              size="sm"
-              title="Inspect Inventory Details"
-              onClick={() => onInspect(inv)}
-            >
-              <Eye size={15} />
-            </IconButton>
+            <span className="sm:opacity-0 sm:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+              <IconButton
+                size="sm"
+                title="Inspect Inventory Details"
+                ariaLabel={`Inspect ${inv.productName}`}
+                onClick={() => onInspect(inv)}
+              >
+                <Eye size={14} strokeWidth={1.5} />
+              </IconButton>
+            </span>
           )}
           <button
             type="button"
             onClick={() => onOpenAdjustModal(inv)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-medium bg-[#26D99A]/12 hover:bg-[#26D99A]/22 text-[#26D99A] border border-[#26D99A]/25 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-medium bg-[var(--bg-base)] hover:bg-[var(--bg-overlay)] text-[var(--status-healthy)] border border-[var(--border-subtle)] hover:border-emerald-400/35 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <PlusCircle size={13} />
+            <PlusCircle size={13} strokeWidth={1.5} />
             Adjust
           </button>
         </div>

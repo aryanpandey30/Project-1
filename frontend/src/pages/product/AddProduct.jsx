@@ -41,9 +41,9 @@ const AddProduct = () => {
       <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-5">
         <Link
           to="/products"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9BA6BD] hover:text-[#F4F5FF] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
         >
-          <ArrowLeft size={14} /> Back to Product Catalog
+          <ArrowLeft size={14} strokeWidth={1.5} /> Back to Product Catalog
         </Link>
 
         <PageHeader
@@ -54,7 +54,7 @@ const AddProduct = () => {
         />
 
         {error && (
-          <div className="p-4 rounded-[12px] bg-[#FF647C]/12 border border-[#FF647C]/30 text-[#FF647C] text-sm">
+          <div className="p-4 rounded-[10px] bg-rose-400/10 border border-rose-400/30 text-[var(--status-critical)] text-sm">
             {error}
           </div>
         )}

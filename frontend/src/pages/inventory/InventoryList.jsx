@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Boxes,
   CheckCircle2,
@@ -27,7 +28,7 @@ import InventoryTable from "../../components/inventory/InventoryTable";
 import StockUpdateModal from "../../components/inventory/StockUpdateModal";
 import { getAllInventory, updateStock } from "../../services/inventoryService";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber } from "../../design/tokens";
+import { formatCurrency, formatNumber, formatRelativeTime } from "../../design/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -74,10 +75,7 @@ const InventoryList = () => {
   };
 
   const stats = useMemo(() => {
-    const totalUnits = inventory.reduce(
-      (s, i) => s + Number(i.currentStock || 0),
-      0
-    );
+    const totalUnits = inventory.reduce((s, i) => s + Number(i.currentStock || 0), 0);
     const healthy = inventory.filter((i) => i.status === "IN_STOCK").length;
     const low = inventory.filter((i) => i.status === "LOW_STOCK").length;
     const critical = inventory.filter((i) => i.status === "OUT_OF_STOCK").length;
@@ -105,8 +103,7 @@ const InventoryList = () => {
         item.productSku?.toLowerCase().includes(q) ||
         item.categoryName?.toLowerCase().includes(q);
 
-      const matchesStatus =
-        statusFilter === "ALL" || item.status === statusFilter;
+      const matchesStatus = statusFilter === "ALL" || item.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [inventory, searchTerm, statusFilter]);
@@ -122,10 +119,10 @@ const InventoryList = () => {
   );
 
   const healthSegments = [
-    { name: "Healthy", value: stats.healthy, color: "#26D99A" },
-    { name: "Low Stock", value: stats.low, color: "#FFB84D" },
-    { name: "Critical", value: stats.critical, color: "#FF647C" },
-    { name: "Overstock", value: stats.overstocked, color: "#7957FF" },
+    { name: "Healthy", value: stats.healthy, color: "#34D399" },
+    { name: "Low Stock", value: stats.low, color: "#FFB347" },
+    { name: "Critical", value: stats.critical, color: "#FF6B7A" },
+    { name: "Overstock", value: stats.overstocked, color: "#38BDF8" },
   ];
 
   return (
@@ -142,10 +139,10 @@ const InventoryList = () => {
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
         <PageHeader
           title="Inventory Management"
-          subtitle="Monitor stock availability, safety stock buffers, and replenishment thresholds."
+          subtitle="Real-time stock availability, safety stock buffers, and reorder thresholds."
           accent="inventory"
           icon={Boxes}
-          badge={`${formatNumber(stats.totalUnits)} total units`}
+          badge={`${formatNumber(stats.totalUnits)} units`}
           actions={
             <Link to="/reorders">
               <SecondaryButton size="sm" icon={RefreshCw}>
@@ -173,6 +170,8 @@ const InventoryList = () => {
             <MetricCard
               title="Healthy SKUs"
               value={formatNumber(stats.healthy)}
+              numericValue={stats.healthy}
+              formatter={(v) => formatNumber(Math.round(v))}
               subtitle="Optimal buffer zone"
               icon={CheckCircle2}
               accent="emerald"
@@ -180,6 +179,8 @@ const InventoryList = () => {
             <MetricCard
               title="Low Stock"
               value={formatNumber(stats.low)}
+              numericValue={stats.low}
+              formatter={(v) => formatNumber(Math.round(v))}
               subtitle="At or below ROP"
               icon={AlertTriangle}
               accent="amber"
@@ -187,6 +188,8 @@ const InventoryList = () => {
             <MetricCard
               title="Critical / Out"
               value={formatNumber(stats.critical)}
+              numericValue={stats.critical}
+              formatter={(v) => formatNumber(Math.round(v))}
               subtitle="Immediate action"
               icon={AlertOctagon}
               accent="rose"
@@ -194,9 +197,11 @@ const InventoryList = () => {
             <MetricCard
               title="Overstocked"
               value={formatNumber(stats.overstocked)}
+              numericValue={stats.overstocked}
+              formatter={(v) => formatNumber(Math.round(v))}
               subtitle="Above optimal cap"
               icon={Layers}
-              accent="violet"
+              accent="sky"
             />
           </div>
         )}
@@ -204,13 +209,13 @@ const InventoryList = () => {
         {/* Health Distribution + Category Value Breakdown */}
         {!loading && inventory.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 rounded-[14px] border border-white/[0.075] bg-[#131A2B] p-5 flex flex-col justify-between gap-4">
+            <div className="lg:col-span-2 rounded-[14px] surface-raised p-5 flex flex-col justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#F4F5FF]">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Stock Health Distribution
                 </h3>
-                <p className="text-xs text-[#9BA6BD] mt-0.5">
-                  Proportional breakdown of catalog SKUs against safety stock &amp; optimal caps
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Proportional SKU spread against safety stock and optimal caps
                 </p>
               </div>
               <HorizontalDistributionBar segments={healthSegments} />
@@ -218,21 +223,21 @@ const InventoryList = () => {
 
             <ChartCard
               title="Valuation by Category"
-              subtitle="Total holding value per category"
+              subtitle="Holding value per category"
               height="h-36"
               isEmpty={categoryBreakdown.length === 0}
             >
               <HorizontalBarComparison
                 data={categoryBreakdown}
-                barColor="#26D99A"
+                barColor="#34D399"
                 seriesLabel="Inventory Value"
               />
             </ChartCard>
           </div>
         )}
 
-        {/* Filter Bar */}
-        <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        {/* Filter Bar with animated sliding highlight */}
+        <div className="rounded-[14px] surface-raised p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
@@ -240,27 +245,37 @@ const InventoryList = () => {
             className="lg:max-w-sm"
           />
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[10px]">
             {[
               { id: "ALL", label: "All" },
               { id: "IN_STOCK", label: "Healthy" },
               { id: "LOW_STOCK", label: "Low Stock" },
               { id: "OUT_OF_STOCK", label: "Critical" },
               { id: "OVERSTOCKED", label: "Overstock" },
-            ].map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setStatusFilter(st.id)}
-                className={`px-3 py-1.5 rounded-[9px] text-xs font-medium transition-colors cursor-pointer ${
-                  statusFilter === st.id
-                    ? "bg-[#26D99A]/15 text-[#26D99A] border border-[#26D99A]/35"
-                    : "bg-[#0D1222] text-[#9BA6BD] border border-white/[0.07] hover:text-[#F4F5FF]"
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
+            ].map((st) => {
+              const active = statusFilter === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStatusFilter(st.id)}
+                  className={`relative px-3 py-1.5 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="inventoryFilterHighlight"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-[7px] bg-[var(--bg-overlay)] border border-[var(--border-strong)]"
+                    />
+                  )}
+                  <span className="relative z-10">{st.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -325,59 +340,77 @@ const InventoryList = () => {
         {inspectedItem && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-4 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Current On-Hand</span>
-                <span className="text-2xl font-mono font-semibold text-[#F4F5FF] tabular-nums">
+              <div className="p-4 rounded-[12px] surface-raised">
+                <span className="micro-label block">Current On-Hand</span>
+                <span className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-1 inline-block">
                   {inspectedItem.currentStock}
                 </span>
-                <span className="text-xs text-[#9BA6BD] ml-1">units</span>
+                <span className="text-xs text-[var(--text-secondary)] ml-1.5">units</span>
               </div>
-              <div className="p-4 rounded-[12px] bg-[#131A2B] border border-white/[0.07]">
-                <span className="text-[11px] text-[#69758D] block">Inventory Value</span>
-                <span className="text-2xl font-mono font-semibold text-[#26D99A] tabular-nums">
+              <div className="p-4 rounded-[12px] surface-raised">
+                <span className="micro-label block">Inventory Value</span>
+                <span className="font-display text-3xl text-[var(--status-healthy)] tabular-nums mt-1 block">
                   {formatCurrency(inspectedItem.totalInventoryValue)}
                 </span>
               </div>
             </div>
 
-            <div className="rounded-[12px] bg-[#131A2B] border border-white/[0.07] divide-y divide-white/[0.06] text-xs">
+            <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Safety Stock Buffer</span>
-                <span className="font-mono font-semibold text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Safety Stock Buffer</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
                   {inspectedItem.safetyStock} units
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Reorder Point (ROP)</span>
-                <span className="font-mono font-semibold text-[#FFB84D]">
+                <span className="text-[var(--text-secondary)]">Reorder Point (ROP)</span>
+                <span className="font-mono font-semibold text-[var(--status-low)]">
                   {inspectedItem.reorderPoint} units
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Optimal Stock Level</span>
-                <span className="font-mono text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Optimal Stock Level</span>
+                <span className="font-mono text-[var(--text-primary)]">
                   {inspectedItem.optimalStockLevel} units
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Maximum Capacity</span>
-                <span className="font-mono text-[#F4F5FF]">
+                <span className="text-[var(--text-secondary)]">Maximum Capacity</span>
+                <span className="font-mono text-[var(--text-primary)]">
                   {inspectedItem.maxStockLevel ?? "—"} units
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Last Restocked</span>
-                <span className="font-mono text-[#9BA6BD]">
+                <span className="text-[var(--text-secondary)]">Last Restocked</span>
+                <span
+                  title={
+                    inspectedItem.lastRestockedAt
+                      ? formatRelativeTime(inspectedItem.lastRestockedAt)
+                      : ""
+                  }
+                  className="font-mono text-[var(--text-secondary)]"
+                >
                   {inspectedItem.lastRestockedAt
-                    ? new Date(inspectedItem.lastRestockedAt).toLocaleString()
+                    ? new Date(inspectedItem.lastRestockedAt).toLocaleDateString("en-IN", {
+                        dateStyle: "medium",
+                      })
                     : "Not recorded"}
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9BA6BD]">Last Updated</span>
-                <span className="font-mono text-[#9BA6BD]">
+                <span className="text-[var(--text-secondary)]">Last Updated</span>
+                <span
+                  title={
+                    inspectedItem.updatedAt
+                      ? formatRelativeTime(inspectedItem.updatedAt)
+                      : ""
+                  }
+                  className="font-mono text-[var(--text-secondary)]"
+                >
                   {inspectedItem.updatedAt
-                    ? new Date(inspectedItem.updatedAt).toLocaleString()
+                    ? new Date(inspectedItem.updatedAt).toLocaleDateString("en-IN", {
+                        dateStyle: "medium",
+                      })
                     : "—"}
                 </span>
               </div>

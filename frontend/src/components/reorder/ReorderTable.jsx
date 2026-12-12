@@ -1,16 +1,93 @@
 import React from "react";
 import { Check, Truck, XCircle, Eye, RefreshCw } from "lucide-react";
+import { motion } from "framer-motion";
 import DataTable from "../ui/DataTable";
 import StatusBadge from "../ui/StatusBadge";
 import { IconButton } from "../ui/Button";
 import Pagination from "../common/Pagination";
 import { formatCurrency } from "../../design/tokens";
 
+const STEPS = ["PENDING", "APPROVED", "ORDERED"];
+
+const InlineStatusStepper = ({ status, justApproved = false }) => {
+  if (status === "REJECTED") {
+    return <StatusBadge status="REJECTED" size="sm" />;
+  }
+
+  const currentIdx = Math.max(0, STEPS.indexOf(status));
+
+  return (
+    <div
+      className="inline-flex items-center gap-1 whitespace-nowrap min-w-[180px]"
+      aria-label={`Status: ${status}`}
+    >
+      {STEPS.map((step, idx) => {
+        const isDone = idx < currentIdx || (step === "ORDERED" && currentIdx === 2);
+        const isCurrent = idx === currentIdx;
+        const label =
+          step === "PENDING" ? "Pend" : step === "APPROVED" ? "Appr" : "Ord";
+
+        return (
+          <React.Fragment key={step}>
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono font-medium transition-colors ${
+                isCurrent
+                  ? step === "ORDERED"
+                    ? "bg-emerald-400/15 text-[var(--status-healthy)] border border-emerald-400/30"
+                    : step === "APPROVED"
+                    ? "bg-[var(--secondary-soft)] text-[var(--secondary)] border border-[var(--secondary-border)]"
+                    : "bg-amber-400/15 text-[var(--status-low)] border border-amber-400/30"
+                  : isDone
+                  ? "text-[var(--status-healthy)]"
+                  : "text-[var(--text-muted)] opacity-50"
+              }`}
+            >
+              {isDone && (
+                <motion.svg
+                  viewBox="0 0 12 12"
+                  className="w-2.5 h-2.5 shrink-0"
+                  aria-hidden="true"
+                >
+                  <motion.path
+                    d="M2.5 6.5 L5 9 L9.5 3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={justApproved ? { pathLength: 0 } : { pathLength: 1 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                  />
+                </motion.svg>
+              )}
+              {label}
+            </span>
+            {idx < STEPS.length - 1 && (
+              <span
+                className={`w-2.5 h-[1px] ${
+                  idx < currentIdx
+                    ? "bg-[var(--status-healthy)]"
+                    : "bg-[var(--border-strong)]"
+                }`}
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
+
 const ReorderTable = ({
   recommendations = [],
   loading = false,
   onUpdateStatus,
   onInspect,
+  selectedIds = [],
+  onToggleSelect,
+  onToggleSelectAll,
+  justApprovedId = null,
   currentPage = 1,
   totalPages = 1,
   totalItems = 0,
@@ -18,13 +95,46 @@ const ReorderTable = ({
   onPageChange,
   emptyAction,
 }) => {
+  const allVisibleSelected =
+    recommendations.length > 0 &&
+    recommendations.every((r) => selectedIds.includes(r.id));
+
   const columns = [
+    ...(onToggleSelect
+      ? [
+          {
+            key: "_select",
+            header: (
+              <input
+                type="checkbox"
+                aria-label="Select all visible rows"
+                checked={allVisibleSelected}
+                onChange={() => onToggleSelectAll?.(recommendations)}
+                className="w-3.5 h-3.5 rounded accent-[var(--accent)] cursor-pointer"
+              />
+            ),
+            align: "center",
+            render: (r) => (
+              <div onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${r.productSku}`}
+                  checked={selectedIds.includes(r.id)}
+                  onChange={() => onToggleSelect(r.id)}
+                  className="w-3.5 h-3.5 rounded accent-[var(--accent)] cursor-pointer"
+                />
+              </div>
+            ),
+          },
+        ]
+      : []),
     {
       key: "productSku",
       header: "SKU",
       sortable: true,
+      headerClassName: "min-w-[105px]",
       render: (r) => (
-        <span className="font-mono text-xs font-semibold text-[#FFB84D] whitespace-nowrap">
+        <span className="font-mono text-xs font-semibold text-[var(--status-low)] whitespace-nowrap">
           {r.productSku}
         </span>
       ),
@@ -33,11 +143,14 @@ const ReorderTable = ({
       key: "productName",
       header: "Product",
       sortable: true,
+      headerClassName: "min-w-[180px]",
       render: (r) => (
         <div className="min-w-[160px]">
-          <p className="font-medium text-[#F4F5FF] leading-snug">{r.productName}</p>
+          <p className="font-medium text-[var(--text-primary)] leading-snug" title={r.productName}>
+            {r.productName}
+          </p>
           {r.categoryName && (
-            <p className="text-[11px] text-[#69758D] mt-0.5">{r.categoryName}</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{r.categoryName}</p>
           )}
         </div>
       ),
@@ -45,24 +158,24 @@ const ReorderTable = ({
     {
       key: "currentStock",
       header: "Stock / ROP",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (r) => Number(r.currentStock || 0),
       render: (r) => (
         <span className="font-mono text-xs tabular-nums whitespace-nowrap">
-          <strong className="text-[#F4F5FF]">{r.currentStock}</strong>{" "}
-          <span className="text-[#69758D]">/ {r.reorderPoint}</span>
+          <strong className="text-[var(--text-primary)]">{r.currentStock}</strong>{" "}
+          <span className="text-[var(--text-muted)]">/ {r.reorderPoint}</span>
         </span>
       ),
     },
     {
       key: "recommendedQuantity",
       header: "Order Qty (EOQ)",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (r) => Number(r.recommendedQuantity || 0),
       render: (r) => (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#42D6FF]/12 text-[#42D6FF] border border-[#42D6FF]/25 tabular-nums whitespace-nowrap">
+        <span className="font-mono font-semibold text-xs text-[var(--accent-ink)] tabular-nums whitespace-nowrap">
           +{r.recommendedQuantity} units
         </span>
       ),
@@ -70,27 +183,31 @@ const ReorderTable = ({
     {
       key: "leadTimeDays",
       header: "Lead Time",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (r) => Number(r.leadTimeDays || 0),
       render: (r) => (
-        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {r.leadTimeDays ?? "—"}d
         </span>
       ),
     },
     {
       key: "urgency",
-      header: "Stockout Risk",
-      align: "center",
+      header: "Risk",
       sortable: true,
+      headerClassName: "min-w-[110px]",
       render: (r) => <StatusBadge status={r.urgency} size="sm" />,
     },
     {
       key: "reason",
-      header: "Algorithmic Reason",
+      header: "Reason",
+      headerClassName: "min-w-[200px]",
       render: (r) => (
-        <p className="text-xs text-[#9BA6BD] max-w-[240px] line-clamp-2 leading-relaxed">
+        <p
+          title={r.reason}
+          className="text-xs text-[var(--text-secondary)] max-w-[230px] truncate leading-relaxed"
+        >
           {r.reason}
         </p>
       ),
@@ -102,7 +219,7 @@ const ReorderTable = ({
       sortable: true,
       sortValue: (r) => Number(r.estimatedCost || 0),
       render: (r) => (
-        <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums whitespace-nowrap">
+        <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
           {formatCurrency(r.estimatedCost)}
         </span>
       ),
@@ -110,27 +227,36 @@ const ReorderTable = ({
     {
       key: "status",
       header: "Status",
-      align: "center",
       sortable: true,
-      render: (r) => <StatusBadge status={r.status} size="sm" />,
+      headerClassName: "min-w-[195px]",
+      render: (r) => (
+        <InlineStatusStepper
+          status={r.status}
+          justApproved={justApprovedId === r.id}
+        />
+      ),
     },
     {
       key: "actions",
       header: "Actions",
       align: "center",
+      headerClassName: "min-w-[130px]",
       render: (r) => (
         <div
           className="flex items-center justify-center gap-1 whitespace-nowrap"
           onClick={(e) => e.stopPropagation()}
         >
           {onInspect && (
-            <IconButton
-              size="sm"
-              title="Inspect Recommendation"
-              onClick={() => onInspect(r)}
-            >
-              <Eye size={15} />
-            </IconButton>
+            <span className="sm:opacity-0 sm:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+              <IconButton
+                size="sm"
+                title="Inspect Recommendation"
+                ariaLabel={`Inspect ${r.productName}`}
+                onClick={() => onInspect(r)}
+              >
+                <Eye size={14} strokeWidth={1.5} />
+              </IconButton>
+            </span>
           )}
 
           {r.status === "PENDING" && (
@@ -139,25 +265,28 @@ const ReorderTable = ({
                 size="sm"
                 variant="primary"
                 title="Approve Recommendation"
+                ariaLabel={`Approve ${r.productName}`}
                 onClick={() => onUpdateStatus(r.id, "APPROVED")}
               >
-                <Check size={15} />
+                <Check size={14} strokeWidth={1.5} />
               </IconButton>
               <IconButton
                 size="sm"
                 variant="emerald"
                 title="Mark as Ordered & Receive Stock"
+                ariaLabel={`Order ${r.productName}`}
                 onClick={() => onUpdateStatus(r.id, "ORDERED")}
               >
-                <Truck size={15} />
+                <Truck size={14} strokeWidth={1.5} />
               </IconButton>
               <IconButton
                 size="sm"
                 variant="danger"
                 title="Dismiss Recommendation"
+                ariaLabel={`Dismiss ${r.productName}`}
                 onClick={() => onUpdateStatus(r.id, "REJECTED")}
               >
-                <XCircle size={15} />
+                <XCircle size={14} strokeWidth={1.5} />
               </IconButton>
             </>
           )}
@@ -166,9 +295,9 @@ const ReorderTable = ({
             <button
               type="button"
               onClick={() => onUpdateStatus(r.id, "ORDERED")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] text-xs font-medium bg-[#26D99A]/15 hover:bg-[#26D99A]/25 text-[#26D99A] border border-[#26D99A]/30 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] text-xs font-medium bg-emerald-400/15 hover:bg-emerald-400/25 text-[var(--status-healthy)] border border-emerald-400/30 transition-colors cursor-pointer"
             >
-              <Truck size={12} /> Order Now
+              <Truck size={12} strokeWidth={1.5} /> Order Now
             </button>
           )}
         </div>

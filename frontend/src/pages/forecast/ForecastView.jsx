@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   Sparkles,
   BrainCircuit,
@@ -43,6 +44,7 @@ const ForecastView = () => {
   const [forecasts, setForecasts] = useState([]);
   const [activeForecast, setActiveForecast] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState(0);
   const [initialLoading, setInitialLoading] = useState(true);
   const [batchLoading, setBatchLoading] = useState(false);
   const [showBatchConfirm, setShowBatchConfirm] = useState(false);
@@ -54,6 +56,17 @@ const ForecastView = () => {
   useEffect(() => {
     fetchInitialData();
   }, []);
+
+  useEffect(() => {
+    if (!loading) {
+      setThinkingStage(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setThinkingStage((prev) => Math.min(2, prev + 1));
+    }, 380);
+    return () => clearInterval(timer);
+  }, [loading]);
 
   const fetchInitialData = async () => {
     try {
@@ -127,7 +140,6 @@ const ForecastView = () => {
     [products, selectedProductId]
   );
 
-  // Data-driven insights derived strictly from activeForecast & selected product telemetry
   const insights = useMemo(() => {
     if (!activeForecast) return [];
     const list = [];
@@ -205,7 +217,6 @@ const ForecastView = () => {
     return list;
   }, [activeForecast, currentSelectedProduct, eventSurgeActive, eventName]);
 
-  // Deduplicated latest forecast per product for comparison bar chart
   const comparisonData = useMemo(() => {
     const seen = new Map();
     forecasts.forEach((f) => {
@@ -239,7 +250,7 @@ const ForecastView = () => {
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
         <PageHeader
           title="AI Demand Forecast"
-          subtitle="Predict future product demand using historical sales patterns and time-series intelligence."
+          subtitle="Time-series modeling, seasonal multiplier indexation, and 95% confidence horizons."
           accent="forecasts"
           icon={BrainCircuit}
           badge="Time-Series ML"
@@ -260,19 +271,19 @@ const ForecastView = () => {
         {/* Forecast Configuration Console */}
         <form
           onSubmit={handleGenerateForecast}
-          className="rounded-[16px] border border-white/[0.08] bg-[#131A2B] shadow-[0_10px_36px_-10px_rgba(0,0,0,0.6)] p-5 sm:p-6 space-y-5"
+          className="rounded-[14px] surface-raised p-5 sm:p-6 space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.065]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
             <div>
-              <h3 className="text-sm font-semibold text-[#F4F5FF]">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Forecast Configuration Console
               </h3>
-              <p className="text-xs text-[#9BA6BD] mt-0.5">
-                Configure target SKU, prediction horizon, ML algorithm, and seasonal surge indexation.
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Configure target SKU, horizon, ML algorithm, and seasonal surge indexation.
               </p>
             </div>
             {currentSelectedProduct && (
-              <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[#42D6FF]/10 text-[#42D6FF] border border-[#42D6FF]/25 self-start">
+              <span className="text-xs font-mono px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)] self-start">
                 On-hand: {currentSelectedProduct.currentStock} units
               </span>
             )}
@@ -321,40 +332,52 @@ const ForecastView = () => {
             />
           </div>
 
-          {/* Seasonal Event Surge Panel */}
-          <div className="p-4 rounded-[12px] bg-[#0D1222] border border-white/[0.075]">
+          {/* Seasonal Event Surge Panel with spring thumb toggle */}
+          <div className="p-4 rounded-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#FFB84D]/12 text-[#FFB84D] border border-[#FFB84D]/25 shrink-0">
-                  <Flame size={16} />
-                </div>
+                <Flame size={16} strokeWidth={1.5} className="text-[var(--status-low)] mt-0.5 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-semibold text-[#F4F5FF]">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)]">
                     Event &amp; Promotion Surge Marker
                   </h4>
-                  <p className="text-[11px] text-[#9BA6BD] mt-0.5">
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                     Applies seasonal multiplier (Sₜ = 1.40) for festivals or campaigns without
                     skewing baseline demand.
                   </p>
                 </div>
               </div>
 
-              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={eventSurgeActive}
-                  onChange={(e) => setEventSurgeActive(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="relative w-10 h-5 rounded-full bg-white/[0.1] peer-checked:bg-[#FFB84D] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-                <span className="text-xs font-medium text-[#F4F5FF]">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={eventSurgeActive}
+                onClick={() => setEventSurgeActive((prev) => !prev)}
+                className="inline-flex items-center gap-2.5 cursor-pointer shrink-0"
+              >
+                <span
+                  className={`relative inline-flex items-center w-11 h-6 rounded-full p-0.5 transition-colors duration-150 ${
+                    eventSurgeActive
+                      ? "bg-[var(--status-low)]"
+                      : "bg-[var(--bg-overlay)] border border-[var(--border-strong)]"
+                  }`}
+                >
+                  <motion.span
+                    layout
+                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                    className={`w-5 h-5 rounded-full bg-white shadow-sm ${
+                      eventSurgeActive ? "ml-auto" : "mr-auto"
+                    }`}
+                  />
+                </span>
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {eventSurgeActive ? "Surge Active" : "Disabled"}
                 </span>
-              </label>
+              </button>
             </div>
 
             {eventSurgeActive && (
-              <div className="mt-4 pt-4 border-t border-white/[0.06] grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                 <SelectField
                   label="Upcoming Event / Campaign"
                   value={eventName}
@@ -380,11 +403,11 @@ const ForecastView = () => {
                   className="mb-0"
                 />
 
-                <div className="p-3 rounded-[10px] bg-[#FFB84D]/[0.08] border border-[#FFB84D]/25 text-xs text-[#FFB84D] flex items-center gap-2.5">
-                  <Sparkles size={15} className="shrink-0" />
+                <div className="p-3 rounded-[10px] bg-amber-400/[0.08] border border-amber-400/25 text-xs text-[var(--status-low)] flex items-center gap-2.5">
+                  <Sparkles size={15} strokeWidth={1.5} className="shrink-0" />
                   <span>
-                    Seasonal factor Sₜ = 1.40 will scale peak demand projections while keeping
-                    baseline historical series clean.
+                    Seasonal factor Sₜ = 1.40 scales peak demand projection cleanly without
+                    contaminating baseline history.
                   </span>
                 </div>
               </div>
@@ -394,7 +417,6 @@ const ForecastView = () => {
           <div className="flex justify-end">
             <PrimaryButton
               type="submit"
-              variant="cyan"
               icon={Play}
               loading={loading}
               disabled={!selectedProductId}
@@ -406,7 +428,12 @@ const ForecastView = () => {
 
         {/* Active Forecast Metrics */}
         {activeForecast && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+          >
             <MetricCard
               priority="primary"
               title="Predicted Demand"
@@ -438,21 +465,29 @@ const ForecastView = () => {
               icon={TrendingUp}
               accent={activeForecast.growthTrendPercentage >= 0 ? "cyan" : "amber"}
             />
-          </div>
+          </motion.div>
         )}
 
         {/* Main Time-Series Visualization */}
-        <ForecastChart
-          data={activeForecast?.trendData}
-          loading={loading}
-          productName={
-            currentSelectedProduct
-              ? `${currentSelectedProduct.sku} · ${currentSelectedProduct.name}`
-              : ""
-          }
-          algorithmUsed={activeForecast?.algorithmUsed}
-          onGenerateClick={() => runForecastFor(selectedProductId)}
-        />
+        <motion.div
+          key={activeForecast?.id || "empty-chart"}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <ForecastChart
+            data={activeForecast?.trendData}
+            loading={loading}
+            thinkingStage={thinkingStage}
+            productName={
+              currentSelectedProduct
+                ? `${currentSelectedProduct.sku} · ${currentSelectedProduct.name}`
+                : ""
+            }
+            algorithmUsed={activeForecast?.algorithmUsed}
+            onGenerateClick={() => runForecastFor(selectedProductId)}
+          />
+        </motion.div>
 
         {/* Data-Driven Forecast Insights + Product Demand Comparison */}
         {(insights.length > 0 || comparisonData.length > 0) && (
@@ -463,8 +498,8 @@ const ForecastView = () => {
                   comparisonData.length > 0 ? "lg:col-span-2" : "lg:col-span-3"
                 } space-y-3`}
               >
-                <h3 className="text-sm font-semibold text-[#F4F5FF] flex items-center gap-2">
-                  <Sparkles size={15} className="text-[#42D6FF]" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Sparkles size={15} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
                   Predictive Intelligence Insights
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -484,7 +519,7 @@ const ForecastView = () => {
                 >
                   <HorizontalBarComparison
                     data={comparisonData}
-                    barColor="#42D6FF"
+                    barColor="#C6F432"
                     seriesLabel="Predicted Demand"
                     isCurrency={false}
                   />
@@ -496,13 +531,13 @@ const ForecastView = () => {
 
         {/* Catalog Demand Forecasts Table */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#F4F5FF] flex items-center gap-2">
-              <History size={16} className="text-[#42D6FF]" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <History size={15} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
               Catalog Demand Forecasts
             </h3>
-            <span className="text-xs font-mono text-[#69758D]">
-              Click any row to select SKU &amp; compute live trajectory
+            <span className="text-xs font-mono text-[var(--text-muted)]">
+              Click any row to compute live trajectory
             </span>
           </div>
 

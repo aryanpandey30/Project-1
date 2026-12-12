@@ -2,6 +2,7 @@ import React from "react";
 import { Brain, CheckCircle2, TrendingUp } from "lucide-react";
 import DataTable from "../ui/DataTable";
 import Pagination from "../common/Pagination";
+import { formatRelativeTime } from "../../design/tokens";
 
 const ForecastTable = ({
   forecasts = [],
@@ -18,8 +19,9 @@ const ForecastTable = ({
       key: "productSku",
       header: "SKU",
       sortable: true,
+      headerClassName: "min-w-[110px]",
       render: (f) => (
-        <span className="font-mono text-xs font-semibold text-[#42D6FF]">
+        <span className="font-mono text-xs font-semibold text-[var(--accent-ink)] whitespace-nowrap">
           {f.productSku}
         </span>
       ),
@@ -28,8 +30,11 @@ const ForecastTable = ({
       key: "productName",
       header: "Product",
       sortable: true,
+      headerClassName: "min-w-[190px]",
       render: (f) => (
-        <span className="font-medium text-[#F4F5FF]">{f.productName}</span>
+        <span className="font-medium text-[var(--text-primary)]" title={f.productName}>
+          {f.productName}
+        </span>
       ),
     },
     {
@@ -38,19 +43,19 @@ const ForecastTable = ({
       align: "center",
       sortable: true,
       render: (f) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-white/[0.05] border border-white/[0.08] text-[#9BA6BD]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
           {f.targetPeriod}
         </span>
       ),
     },
     {
       key: "predictedDemand",
-      header: "Predicted Demand",
-      align: "center",
+      header: "Predicted",
+      align: "right",
       sortable: true,
       sortValue: (f) => Number(f.predictedDemand || 0),
       render: (f) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#42D6FF]/12 text-[#42D6FF] border border-[#42D6FF]/25 tabular-nums">
+        <span className="font-mono font-semibold text-[var(--accent-ink)] tabular-nums whitespace-nowrap">
           {f.predictedDemand} units
         </span>
       ),
@@ -58,9 +63,9 @@ const ForecastTable = ({
     {
       key: "confidence",
       header: "95% Confidence Band",
-      align: "center",
+      align: "right",
       render: (f) => (
-        <span className="font-mono text-xs text-[#9BA6BD] tabular-nums">
+        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {f.confidenceLower} — {f.confidenceUpper}
         </span>
       ),
@@ -70,8 +75,8 @@ const ForecastTable = ({
       header: "Algorithm",
       sortable: true,
       render: (f) => (
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#9177FF]">
-          <Brain size={13} className="shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--secondary)] whitespace-nowrap">
+          <Brain size={13} strokeWidth={1.5} className="shrink-0" />
           {f.algorithmUsed}
         </span>
       ),
@@ -79,12 +84,12 @@ const ForecastTable = ({
     {
       key: "accuracyMetric",
       header: "Accuracy",
-      align: "center",
+      align: "right",
       sortable: true,
       sortValue: (f) => Number(f.accuracyMetric || 0),
       render: (f) => (
-        <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#26D99A] tabular-nums">
-          <CheckCircle2 size={13} />
+        <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[var(--status-healthy)] tabular-nums">
+          <CheckCircle2 size={12} strokeWidth={1.5} />
           {f.accuracyMetric || "92.0"}%
         </span>
       ),
@@ -93,8 +98,12 @@ const ForecastTable = ({
       key: "forecastDate",
       header: "Target Date",
       sortable: true,
+      headerClassName: "min-w-[116px]",
       render: (f) => (
-        <span className="font-mono text-xs text-[#69758D] whitespace-nowrap">
+        <span
+          title={formatRelativeTime(f.forecastDate)}
+          className="font-mono text-xs text-[var(--text-muted)] whitespace-nowrap"
+        >
           {f.forecastDate}
         </span>
       ),

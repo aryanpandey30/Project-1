@@ -9,7 +9,6 @@ import {
   TrendingUp,
   RefreshCw,
   LogOut,
-  BrainCircuit,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -24,7 +23,6 @@ const NAV_GROUPS = [
         name: "Dashboard",
         path: "/dashboard",
         icon: LayoutDashboard,
-        accentDot: "bg-[#7957FF]",
       },
     ],
   },
@@ -35,13 +33,11 @@ const NAV_GROUPS = [
         name: "Products",
         path: "/products",
         icon: Package,
-        accentDot: "bg-blue-400",
       },
       {
         name: "Inventory Stock",
         path: "/inventory",
         icon: Boxes,
-        accentDot: "bg-[#26D99A]",
       },
     ],
   },
@@ -52,13 +48,11 @@ const NAV_GROUPS = [
         name: "Sales Records",
         path: "/sales",
         icon: ShoppingCart,
-        accentDot: "bg-sky-400",
       },
       {
         name: "AI Demand Forecast",
         path: "/forecasts",
         icon: TrendingUp,
-        accentDot: "bg-[#42D6FF]",
       },
     ],
   },
@@ -69,11 +63,19 @@ const NAV_GROUPS = [
         name: "Reorder Optimization",
         path: "/reorders",
         icon: RefreshCw,
-        accentDot: "bg-[#FFB84D]",
       },
     ],
   },
 ];
+
+const BrandMark = () => (
+  <svg viewBox="0 0 32 32" className="w-8 h-8 shrink-0" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="var(--bg-overlay)" stroke="var(--border-strong)" strokeWidth="1" />
+    <circle cx="16" cy="16" r="9.5" fill="none" stroke="var(--text-muted)" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="2 2" />
+    <path d="M8 21 L13 17 L17 18.5 L24 11" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="24" cy="11" r="2.2" fill="var(--accent)" />
+  </svg>
+);
 
 const SidebarContent = ({
   collapsed = false,
@@ -90,10 +92,10 @@ const SidebarContent = ({
     "U";
 
   return (
-    <div className="flex flex-col h-full bg-[#0D1222] text-[#9BA6BD] border-r border-white/[0.075] select-none">
+    <div className="flex flex-col h-full bg-[var(--bg-sidebar)] text-[var(--text-secondary)] border-r border-[var(--border-subtle)] select-none">
       {/* Brand Header */}
       <div
-        className={`h-16 flex items-center border-b border-white/[0.075] shrink-0 ${
+        className={`h-16 flex items-center border-b border-[var(--border-subtle)] shrink-0 ${
           collapsed && !isMobile ? "justify-center px-3" : "justify-between px-4"
         }`}
       >
@@ -102,23 +104,20 @@ const SidebarContent = ({
           onClick={onCloseMobile}
           className="flex items-center gap-3 min-w-0 group"
         >
-          <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#7957FF] to-[#5B3FD9] text-white shadow-[0_4px_14px_rgba(121,87,255,0.4)] shrink-0">
-            <BrainCircuit size={19} />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#42D6FF] border-2 border-[#0D1222]" />
-          </div>
+          <BrandMark />
 
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-sm text-[#F4F5FF] tracking-tight truncate">
+                <span className="font-semibold text-sm text-[var(--text-primary)] tracking-tight truncate">
                   DemandOpt
                 </span>
-                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#42D6FF]/15 text-[#42D6FF] border border-[#42D6FF]/25">
+                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)]">
                   AI
                 </span>
               </div>
-              <p className="text-[11px] text-[#69758D] truncate">
-                Inventory Intelligence
+              <p className="text-[11px] text-[var(--text-muted)] truncate">
+                Observatory
               </p>
             </div>
           )}
@@ -129,9 +128,9 @@ const SidebarContent = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation menu"
-            className="p-1.5 rounded-lg text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1.5 rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
           >
-            <X size={18} />
+            <X size={17} strokeWidth={1.5} />
           </button>
         ) : (
           !collapsed && (
@@ -140,9 +139,9 @@ const SidebarContent = ({
               onClick={onToggleCollapse}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="p-1.5 rounded-lg text-[#69758D] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
-              <PanelLeftClose size={16} />
+              <PanelLeftClose size={15} strokeWidth={1.5} />
             </button>
           )
         )}
@@ -156,9 +155,9 @@ const SidebarContent = ({
             onClick={onToggleCollapse}
             title="Expand sidebar"
             aria-label="Expand sidebar"
-            className="p-2 rounded-lg text-[#69758D] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-2 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
           >
-            <PanelLeftOpen size={16} />
+            <PanelLeftOpen size={15} strokeWidth={1.5} />
           </button>
         </div>
       )}
@@ -166,12 +165,12 @@ const SidebarContent = ({
       {/* Navigation Groups */}
       <nav
         aria-label="Primary Navigation"
-        className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+        className="flex-1 overflow-y-auto px-3 py-4 space-y-6"
       >
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             {(!collapsed || isMobile) && (
-              <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#69758D]">
+              <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] opacity-75">
                 {group.label}
               </div>
             )}
@@ -194,30 +193,33 @@ const SidebarContent = ({
                         : "gap-3 px-3 py-2.5"
                     } rounded-[10px] text-[13px] font-medium transition-colors duration-150 ${
                       isActive
-                        ? "text-[#F4F5FF]"
-                        : "text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.04]"
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId={isMobile ? "mobileNavActive" : "desktopNavActive"}
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        className="absolute inset-0 rounded-[10px] bg-[#7957FF]/14 border border-[#7957FF]/30"
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="absolute inset-0 rounded-[10px] bg-[var(--bg-overlay)] border border-[var(--border-strong)] shadow-[var(--inner-highlight)]"
                       />
                     )}
 
                     {isActive && (!collapsed || isMobile) && (
-                      <span
-                        className={`relative z-10 w-1 h-4 rounded-full ${item.accentDot} -ml-1`}
+                      <motion.span
+                        layoutId={isMobile ? "mobileNavBar" : "desktopNavBar"}
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="relative z-10 w-[3px] h-4 rounded-full bg-[var(--accent)] -ml-1"
                       />
                     )}
 
                     <Icon
-                      size={17}
-                      className={`relative z-10 shrink-0 transition-colors ${
+                      size={16}
+                      strokeWidth={1.5}
+                      className={`relative z-10 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
                         isActive
-                          ? "text-[#9177FF]"
-                          : "text-[#69758D] group-hover:text-[#9BA6BD]"
+                          ? "text-[var(--accent-ink)]"
+                          : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
                       }`}
                     />
 
@@ -233,21 +235,21 @@ const SidebarContent = ({
       </nav>
 
       {/* User Footer */}
-      <div className="p-3 border-t border-white/[0.075] bg-[#080B16]/40 space-y-2.5 shrink-0">
+      <div className="p-3 border-t border-[var(--border-subtle)] space-y-2.5 shrink-0">
         <div
           className={`flex items-center ${
             collapsed && !isMobile ? "justify-center" : "gap-3 px-2 py-1.5"
           }`}
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#7957FF]/30 to-[#42D6FF]/20 border border-[#7957FF]/40 text-[#F4F5FF] flex items-center justify-center font-semibold text-xs uppercase shrink-0">
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-overlay)] border border-[var(--border-strong)] text-[var(--accent-ink)] flex items-center justify-center font-mono font-semibold text-xs uppercase shrink-0">
             {initials}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-[#F4F5FF] truncate">
+              <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-[11px] font-mono text-[#69758D] truncate">
+              <p className="text-[11px] font-mono text-[var(--text-muted)] truncate">
                 {user?.role === "ROLE_ADMIN" ? "Administrator" : "Inventory Manager"}
               </p>
             </div>
@@ -258,11 +260,12 @@ const SidebarContent = ({
           type="button"
           onClick={logout}
           title="Sign Out"
+          aria-label="Sign Out"
           className={`w-full flex items-center justify-center gap-2 ${
             collapsed && !isMobile ? "px-2 py-2" : "px-3 py-2"
-          } text-xs font-medium text-[#9BA6BD] hover:text-[#FF647C] hover:bg-[#FF647C]/10 rounded-[10px] border border-white/[0.06] hover:border-[#FF647C]/30 transition-colors cursor-pointer`}
+          } text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-critical)] hover:bg-rose-400/10 rounded-[10px] border border-[var(--border-subtle)] hover:border-rose-400/30 transition-colors cursor-pointer`}
         >
-          <LogOut size={15} />
+          <LogOut size={15} strokeWidth={1.5} />
           {(!collapsed || isMobile) && <span>Sign Out</span>}
         </button>
       </div>
@@ -273,17 +276,18 @@ const SidebarContent = ({
 const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) => {
   return (
     <>
-      {/* Desktop Sticky Sidebar */}
-      <aside
-        className={`hidden lg:block sticky top-0 h-screen shrink-0 transition-[width] duration-200 ease-out z-30 ${
-          collapsed ? "w-[76px]" : "w-[256px]"
-        }`}
+      {/* Desktop Sticky Sidebar with smooth spring collapse (280ms) */}
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 76 : 256 }}
+        transition={{ type: "spring", stiffness: 320, damping: 32, duration: 0.28 }}
+        className="hidden lg:block sticky top-0 h-screen shrink-0 z-30 overflow-hidden"
       >
         <SidebarContent
           collapsed={collapsed}
           onToggleCollapse={onToggleCollapse}
         />
-      </aside>
+      </motion.aside>
 
       {/* Mobile Drawer Sidebar */}
       <AnimatePresence>
@@ -295,13 +299,13 @@ const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) => 
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={onCloseMobile}
-              className="fixed inset-0 bg-[#04060E]/80 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             />
             <motion.aside
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               className="relative z-10 w-72 max-w-[85vw] h-full shadow-2xl"
             >
               <SidebarContent isMobile onCloseMobile={onCloseMobile} />

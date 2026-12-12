@@ -24,7 +24,7 @@ import { getLowStockAlerts } from "../../services/inventoryService";
 import { getRecommendationsByStatus } from "../../services/reorderService";
 import { formatCurrency } from "../../design/tokens";
 
-const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryData = null }) => {
+const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
   const { success, info } = useToast();
   const [activeTab, setActiveTab] = useState("ALL");
   const [dispatchingChannel, setDispatchingChannel] = useState(null);
@@ -62,7 +62,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
     setTimeout(() => {
       setDispatchingChannel(null);
       success(`Test notification dispatched to ${channelName}.`);
-    }, 650);
+    }, 600);
   };
 
   const handleMarkAllRead = () => {
@@ -71,7 +71,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
       ...pendingReorders.map((r) => `reorder-${r.id}`),
     ];
     setReadIds(allIds);
-    info("All active notifications marked as reviewed.");
+    info("All active signals marked as reviewed.");
   };
 
   const handleGenerateSummaryPDF = () => {
@@ -95,7 +95,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
             <tr>
               <td><strong>${al.productSku}</strong></td>
               <td>${al.productName}</td>
-              <td style="color: ${al.currentStock === 0 ? "#e11d48" : "#d97706"}; font-weight: bold;">${al.currentStock} units</td>
+              <td style="color: ${al.currentStock === 0 ? "#d9384d" : "#c97a00"}; font-weight: bold;">${al.currentStock} units</td>
               <td>${al.safetyStock} units</td>
               <td>${al.reorderPoint} units</td>
               <td><span class="badge">${al.status?.replace("_", " ")}</span></td>
@@ -127,44 +127,21 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
         </head>
         <body>
           <div class="no-print" style="margin-bottom: 20px; text-align: right;">
-            <button onclick="window.print()" style="background: #7957FF; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">Print / Save as PDF</button>
+            <button onclick="window.print()" style="background: #07090F; color: #C6F432; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">Print / Save as PDF</button>
           </div>
-          <h1>DemandOpt AI — Weekly Inventory & Holding Cost Summary</h1>
-          <p>Generated on ${currentDate} • Automated Warehouse Intelligence Report</p>
-
+          <h1>DemandOpt AI — Weekly Inventory &amp; Holding Cost Summary</h1>
+          <p>Generated on ${currentDate} • Warehouse Observatory Export</p>
           <div class="kpi-grid">
-            <div class="kpi-card">
-              <h4>Active Stock Alerts</h4>
-              <p style="color: #e11d48;">${alerts.length} SKUs</p>
-            </div>
-            <div class="kpi-card">
-              <h4>Pending Replenishments</h4>
-              <p style="color: #d97706;">${pendingReorders.length} Orders</p>
-            </div>
-            <div class="kpi-card">
-              <h4>Est. Reorder Spend</h4>
-              <p>₹${pendingReorders.reduce((s, r) => s + Number(r.estimatedCost || 0), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
-            </div>
+            <div class="kpi-card"><h4>Active Stock Alerts</h4><p style="color: #d9384d;">${alerts.length} SKUs</p></div>
+            <div class="kpi-card"><h4>Pending Replenishments</h4><p style="color: #c97a00;">${pendingReorders.length} Orders</p></div>
+            <div class="kpi-card"><h4>Est. Reorder Spend</h4><p>₹${pendingReorders.reduce((s, r) => s + Number(r.estimatedCost || 0), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p></div>
           </div>
-
           <h3 style="font-size: 15px; margin-top: 24px; color: #0f172a;">Stock Alerts &amp; Safety Stock Breaches</h3>
           <table>
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>Product Name</th>
-                <th>Current Stock</th>
-                <th>Safety Stock</th>
-                <th>Reorder Point</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            <thead><tr><th>SKU</th><th>Product Name</th><th>Current Stock</th><th>Safety Stock</th><th>Reorder Point</th><th>Status</th></tr></thead>
             <tbody>${rowsHtml}</tbody>
           </table>
-
-          <div class="footer">
-            DemandOpt AI Intelligence Platform • Live Warehouse Telemetry Export
-          </div>
+          <div class="footer">DemandOpt AI Observatory • Live Warehouse Telemetry</div>
         </body>
       </html>
     `;
@@ -179,10 +156,10 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Alerts & Notification Center"
-      subtitle="Live stock breach triggers, pending EOQ reorders & webhook dispatch"
+      title="Notification Center"
+      subtitle="Live safety-stock breaches, reorder queue, and dispatch channels"
       icon={Bell}
-      accentColor="text-[#FF647C] bg-[#FF647C]/12 border-[#FF647C]/25"
+      accentColor="text-[var(--status-critical)] bg-rose-400/12 border-rose-400/30"
       maxWidth="max-w-3xl"
       footer={
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
@@ -196,90 +173,79 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
       }
     >
       <div className="space-y-5">
-        {/* Category Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.075] pb-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "ALL", label: `All Signals (${totalItems})` },
-              { id: "STOCK", label: `Stock Alerts (${alerts.length})` },
-              { id: "REORDER", label: `Reorder Alerts (${pendingReorders.length})` },
-              { id: "CHANNELS", label: "Webhooks & Reports" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-[9px] text-xs font-medium transition-colors cursor-pointer ${
-                  activeTab === tab.id
-                    ? "bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30"
-                    : "text-[#9BA6BD] hover:text-[#F4F5FF] bg-white/[0.03] border border-white/[0.06]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] pb-3">
+          {[
+            { id: "ALL", label: `All (${totalItems})` },
+            { id: "STOCK", label: `Stock Alerts (${alerts.length})` },
+            { id: "REORDER", label: `Reorders (${pendingReorders.length})` },
+            { id: "CHANNELS", label: "Webhooks & Reports" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? "bg-rose-400/14 text-[var(--status-critical)] border border-rose-400/30"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-base)] border border-[var(--border-subtle)]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Stock Breach Alerts */}
         {(activeTab === "ALL" || activeTab === "STOCK") && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD] flex items-center gap-1.5">
-                <AlertTriangle size={13} className="text-[#FF647C]" />
-                Stock &amp; Safety Threshold Alerts
+              <h4 className="micro-label flex items-center gap-1.5">
+                <AlertTriangle size={13} strokeWidth={1.5} className="text-[var(--status-critical)]" />
+                Safety Stock Threshold Alerts
               </h4>
               <Link
                 to="/inventory"
                 onClick={onClose}
-                className="text-xs text-[#FF647C] hover:underline inline-flex items-center gap-1"
+                className="text-xs text-[var(--accent-ink)] hover:underline inline-flex items-center gap-1"
               >
-                Open Inventory <ArrowRight size={12} />
+                Open Inventory <ArrowRight size={12} strokeWidth={1.5} />
               </Link>
             </div>
 
             {loading ? (
-              <div className="py-6 text-center text-xs text-[#69758D]">
-                Checking live inventory thresholds...
+              <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+                Scanning live stock thresholds...
               </div>
             ) : alerts.length === 0 ? (
               <EmptyState
                 compact
                 icon={Boxes}
                 accent="emerald"
-                title="No Active Stock Breaches"
-                description="All tracked products are currently above their safety stock and reorder thresholds."
+                title="All thresholds nominal"
+                description="Every tracked SKU is above safety stock and reorder triggers."
               />
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {alerts.map((al) => {
                   const isRead = readIds.includes(`stock-${al.id}`);
-                  const isCritical = al.currentStock === 0 || al.status === "OUT_OF_STOCK";
                   return (
                     <div
                       key={al.id}
-                      className={`p-3.5 rounded-[12px] border transition-colors flex items-start justify-between gap-3 ${
-                        isCritical
-                          ? "bg-[#FF647C]/[0.07] border-[#FF647C]/25"
-                          : "bg-[#FFB84D]/[0.06] border-[#FFB84D]/25"
-                      } ${isRead ? "opacity-60" : ""}`}
+                      className={`p-3.5 rounded-[12px] surface-raised flex items-start justify-between gap-3 ${
+                        isRead ? "opacity-55" : ""
+                      }`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-semibold text-[#F4F5FF]">
+                          <span className="font-mono text-xs font-semibold text-[var(--status-critical)]">
                             {al.productSku}
                           </span>
-                          <span className="text-sm font-medium text-[#F4F5FF] truncate">
+                          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
                             {al.productName}
                           </span>
-                          {!isRead && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FF647C]" />
-                          )}
                         </div>
-                        <p className="text-xs text-[#9BA6BD] tabular-nums">
-                          Current stock:{" "}
-                          <strong className="text-[#F4F5FF]">{al.currentStock} units</strong> ·
-                          Safety stock: {al.safetyStock} · ROP: {al.reorderPoint}
+                        <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                          On-hand: <strong className="text-[var(--text-primary)]">{al.currentStock}</strong> ·
+                          Safety: {al.safetyStock} · ROP: {al.reorderPoint}
                         </p>
                       </div>
                       <StatusBadge status={al.status} size="sm" />
@@ -291,20 +257,19 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
           </div>
         )}
 
-        {/* Reorder Alerts */}
         {(activeTab === "ALL" || activeTab === "REORDER") && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD] flex items-center gap-1.5">
-                <RefreshCw size={13} className="text-[#FFB84D]" />
-                Pending Reorder Recommendations
+              <h4 className="micro-label flex items-center gap-1.5">
+                <RefreshCw size={13} strokeWidth={1.5} className="text-[var(--status-low)]" />
+                Pending Reorder Queue
               </h4>
               <Link
                 to="/reorders"
                 onClick={onClose}
-                className="text-xs text-[#FFB84D] hover:underline inline-flex items-center gap-1"
+                className="text-xs text-[var(--accent-ink)] hover:underline inline-flex items-center gap-1"
               >
-                Review Reorders <ArrowRight size={12} />
+                Review Reorders <ArrowRight size={12} strokeWidth={1.5} />
               </Link>
             </div>
 
@@ -313,8 +278,8 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
                 compact
                 icon={Sparkles}
                 accent="amber"
-                title="No Pending Reorders"
-                description="All EOQ replenishment recommendations have been processed."
+                title="Reorder queue clear"
+                description="All EOQ replenishment recommendations have been resolved."
               />
             ) : (
               <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
@@ -323,29 +288,29 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
                   return (
                     <div
                       key={rec.id}
-                      className={`p-3.5 rounded-[12px] border border-white/[0.08] bg-[#0D1222]/80 flex items-start justify-between gap-3 ${
-                        isRead ? "opacity-60" : ""
+                      className={`p-3.5 rounded-[12px] surface-raised flex items-start justify-between gap-3 ${
+                        isRead ? "opacity-55" : ""
                       }`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs text-[#FFB84D]">
+                          <span className="font-mono text-xs text-[var(--status-low)]">
                             {rec.productSku}
                           </span>
-                          <span className="text-sm font-medium text-[#F4F5FF] truncate">
+                          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
                             {rec.productName}
                           </span>
                           <StatusBadge status={rec.urgency} size="sm" />
                         </div>
-                        <p className="text-xs text-[#9BA6BD] line-clamp-1">
+                        <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
                           {rec.reason}
                         </p>
                       </div>
                       <div className="text-right shrink-0 tabular-nums">
-                        <p className="text-xs font-mono font-semibold text-[#FFB84D]">
+                        <p className="text-xs font-mono font-semibold text-[var(--accent-ink)]">
                           +{rec.recommendedQuantity} units
                         </p>
-                        <p className="text-[11px] font-mono text-[#69758D]">
+                        <p className="text-[11px] font-mono text-[var(--text-muted)]">
                           {formatCurrency(rec.estimatedCost)}
                         </p>
                       </div>
@@ -357,99 +322,64 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts, summaryD
           </div>
         )}
 
-        {/* Webhook Dispatch & Printable Summary */}
         {(activeTab === "ALL" || activeTab === "CHANNELS") && (
           <div className="space-y-4">
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD]">
-              Alert Dispatch Channels &amp; Reports
-            </h4>
-
+            <h4 className="micro-label">Alert Dispatch Channels &amp; Exports</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                {
-                  name: "Slack Webhook",
-                  target: "#warehouse-critical-alerts",
-                  badge: "Active",
-                  icon: MessageSquare,
-                  iconTone: "text-[#9177FF]",
-                },
-                {
-                  name: "Discord Webhook",
-                  target: "#inventory-ops-channel",
-                  badge: "Active",
-                  icon: MessageSquare,
-                  iconTone: "text-[#42D6FF]",
-                },
-                {
-                  name: "WhatsApp / Twilio SMS",
-                  target: "+91 98765 43210 (Ops Lead)",
-                  badge: "Ready",
-                  icon: Smartphone,
-                  iconTone: "text-[#26D99A]",
-                },
-                {
-                  name: "Spring Mail / SendGrid",
-                  target: "ops@demandopt.ai",
-                  badge: "Configured",
-                  icon: Mail,
-                  iconTone: "text-sky-400",
-                },
+                { name: "Slack Webhook", target: "#warehouse-critical-alerts", badge: "Active", icon: MessageSquare },
+                { name: "Discord Webhook", target: "#inventory-ops-channel", badge: "Active", icon: MessageSquare },
+                { name: "WhatsApp / Twilio", target: "+91 98765 43210 (Ops Lead)", badge: "Ready", icon: Smartphone },
+                { name: "Spring Mail / SendGrid", target: "ops@demandopt.ai", badge: "Configured", icon: Mail },
               ].map((ch) => {
                 const ChIcon = ch.icon;
                 const isSending = dispatchingChannel === ch.name;
                 return (
                   <div
                     key={ch.name}
-                    className="p-3.5 rounded-[12px] bg-[#0D1222] border border-white/[0.075] flex flex-col justify-between gap-3"
+                    className="p-3.5 rounded-[12px] surface-raised flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-xs font-semibold text-[#F4F5FF] flex items-center gap-1.5">
-                          <ChIcon size={14} className={ch.iconTone} />
+                        <p className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                          <ChIcon size={14} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
                           {ch.name}
                         </p>
-                        <p className="text-[11px] font-mono text-[#69758D] mt-1">
+                        <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
                           {ch.target}
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#26D99A]/12 text-[#26D99A] border border-[#26D99A]/25">
-                        {ch.badge}
+                      <span className="text-[10px] font-mono text-[var(--status-healthy)]">
+                        ● {ch.badge}
                       </span>
                     </div>
-
-                    <button
-                      type="button"
+                    <SecondaryButton
+                      size="sm"
+                      icon={Send}
+                      loading={isSending}
                       onClick={() => handleTestWebhook(ch.name)}
-                      disabled={isSending}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 bg-[#131A2B] hover:bg-[#192238] border border-white/[0.08] rounded-[8px] text-xs font-medium text-[#F4F5FF] transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full"
                     >
-                      <Send size={12} className="text-[#FF647C]" />
                       {isSending ? "Dispatching..." : "Send Test Ping"}
-                    </button>
+                    </SecondaryButton>
                   </div>
                 );
               })}
             </div>
 
-            <div className="p-4 rounded-[12px] bg-[#7957FF]/10 border border-[#7957FF]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-[14px] surface-raised flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#7957FF] text-white shrink-0">
-                  <FileText size={18} />
-                </div>
+                <FileText size={18} strokeWidth={1.5} className="text-[var(--accent-ink)] shrink-0" />
                 <div>
-                  <h5 className="text-sm font-semibold text-[#F4F5FF]">
+                  <h5 className="text-sm font-semibold text-[var(--text-primary)]">
                     Weekly Inventory &amp; Holding Cost Summary
                   </h5>
-                  <p className="text-xs text-[#9BA6BD]">
-                    Export printable PDF summary of live stock breaches and pending reorders
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Printable PDF brief of live stock alerts and replenishment spend
                   </p>
                 </div>
               </div>
-              <PrimaryButton
-                size="sm"
-                icon={ExternalLink}
-                onClick={handleGenerateSummaryPDF}
-              >
+              <PrimaryButton size="sm" icon={ExternalLink} onClick={handleGenerateSummaryPDF}>
                 Open Report
               </PrimaryButton>
             </div>

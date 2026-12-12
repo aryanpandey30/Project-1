@@ -22,8 +22,8 @@ const ConfirmDialog = ({
       icon={AlertTriangle}
       accentColor={
         variant === "danger"
-          ? "text-[#FF647C] bg-[#FF647C]/12 border-[#FF647C]/25"
-          : "text-[#FFB84D] bg-[#FFB84D]/12 border-[#FFB84D]/25"
+          ? "text-[var(--status-critical)] bg-rose-400/12 border-rose-400/30"
+          : "text-[var(--status-low)] bg-amber-400/12 border-amber-400/30"
       }
       maxWidth="max-w-md"
       footer={
@@ -42,7 +42,7 @@ const ConfirmDialog = ({
         </>
       }
     >
-      <p className="text-sm text-[#9BA6BD] leading-relaxed">{description}</p>
+      <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{description}</p>
     </Modal>
   );
 };

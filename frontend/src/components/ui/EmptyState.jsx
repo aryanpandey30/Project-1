@@ -1,40 +1,86 @@
 import React from "react";
 
+const ObservatoryEmptyIllustration = ({ accentColor = "#C6F432" }) => (
+  <svg
+    viewBox="0 0 120 76"
+    className="w-28 h-[72px] mb-3"
+    aria-hidden="true"
+  >
+    <circle
+      cx="60"
+      cy="38"
+      r="28"
+      fill="none"
+      stroke="currentColor"
+      strokeOpacity="0.12"
+      strokeWidth="1"
+      strokeDasharray="3 3"
+    />
+    <circle
+      cx="60"
+      cy="38"
+      r="18"
+      fill="none"
+      stroke="currentColor"
+      strokeOpacity="0.18"
+      strokeWidth="1"
+    />
+    <path
+      d="M24 52 L44 38 L58 43 L76 26 L94 31"
+      fill="none"
+      stroke={accentColor}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeOpacity="0.85"
+    />
+    <circle cx="76" cy="26" r="3" fill={accentColor} />
+    <circle cx="44" cy="38" r="2" fill="currentColor" fillOpacity="0.45" />
+    <circle cx="94" cy="31" r="2" fill="currentColor" fillOpacity="0.45" />
+  </svg>
+);
+
 const EmptyState = ({
   icon: Icon,
-  title = "No records found",
-  description = "Try adjusting your filters or adding new records.",
+  title = "Nothing queued here yet",
+  description = "Adjust active filters or add new records to populate this view.",
   action,
   compact = false,
   accent = "violet",
 }) => {
   const accentColors = {
-    violet: "bg-[#7957FF]/12 text-[#9177FF] border-[#7957FF]/25",
-    cyan: "bg-[#42D6FF]/12 text-[#42D6FF] border-[#42D6FF]/25",
-    emerald: "bg-[#26D99A]/12 text-[#26D99A] border-[#26D99A]/25",
-    amber: "bg-[#FFB84D]/12 text-[#FFB84D] border-[#FFB84D]/25",
-    blue: "bg-blue-500/12 text-blue-400 border-blue-500/25",
-    sky: "bg-sky-400/12 text-sky-400 border-sky-400/25",
+    violet: "#8B7CFF",
+    cyan: "#C6F432",
+    emerald: "#34D399",
+    amber: "#FFB347",
+    blue: "#38BDF8",
+    sky: "#38BDF8",
+    rose: "#FF6B7A",
   };
+
+  const hex = accentColors[accent] || "#C6F432";
 
   return (
     <div
-      className={`flex flex-col items-center justify-center text-center rounded-[14px] border border-dashed border-white/[0.1] bg-[#0D1222]/60 ${
-        compact ? "py-8 px-5" : "py-14 px-6"
+      className={`flex flex-col items-center justify-center text-center rounded-[14px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-raised)]/60 text-[var(--text-primary)] ${
+        compact ? "py-7 px-5" : "py-12 px-6"
       }`}
     >
-      {Icon && (
-        <div
-          className={`p-3.5 rounded-2xl border mb-3.5 ${
-            accentColors[accent] || accentColors.violet
-          }`}
-        >
-          <Icon size={24} />
-        </div>
+      {compact ? (
+        Icon && (
+          <div className="mb-2.5 p-2.5 rounded-[10px] bg-[var(--bg-overlay)] border border-[var(--border-subtle)]">
+            <Icon size={18} strokeWidth={1.5} style={{ color: hex }} />
+          </div>
+        )
+      ) : (
+        <ObservatoryEmptyIllustration accentColor={hex} />
       )}
-      <h4 className="text-sm font-semibold text-[#F4F5FF]">{title}</h4>
+
+      <h4 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
+        {title}
+      </h4>
       {description && (
-        <p className="text-xs text-[#9BA6BD] mt-1.5 max-w-md leading-relaxed">
+        <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-md leading-relaxed">
           {description}
         </p>
       )}

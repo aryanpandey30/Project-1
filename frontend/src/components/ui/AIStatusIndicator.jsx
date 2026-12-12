@@ -1,33 +1,22 @@
 import React from "react";
-import { Sparkles } from "lucide-react";
+import { Radio } from "lucide-react";
 
-const AIStatusIndicator = ({ label = "AI Engine Active", pulse = true, tone = "cyan" }) => {
-  const tones = {
-    cyan: "bg-[#42D6FF]/10 border-[#42D6FF]/25 text-[#42D6FF]",
-    violet: "bg-[#7957FF]/12 border-[#7957FF]/30 text-[#9177FF]",
-    emerald: "bg-[#26D99A]/10 border-[#26D99A]/25 text-[#26D99A]",
-  };
-
-  const dotColors = {
-    cyan: "bg-[#42D6FF]",
-    violet: "bg-[#7957FF]",
-    emerald: "bg-[#26D99A]",
-  };
-
+const AIStatusIndicator = ({ label = "AI Engine Active", pulse = true }) => {
   return (
-    <div
-      className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-medium tracking-tight ${tones[tone] || tones.cyan}`}
-    >
-      <span className="relative flex h-2 w-2">
+    <div className="relative overflow-hidden inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+      {/* Faint scanning shimmer */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[var(--accent)]/12 to-transparent animate-[shimmer-sweep_4s_infinite]"
+      />
+      <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
         {pulse && (
-          <span
-            className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${dotColors[tone] || dotColors.cyan}`}
-          />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-60" />
         )}
-        <span className={`relative inline-flex rounded-full h-2 w-2 ${dotColors[tone] || dotColors.cyan}`} />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
       </span>
-      <Sparkles size={12} className="opacity-85" />
-      <span>{label}</span>
+      <Radio size={12} strokeWidth={1.5} className="text-[var(--accent-ink)] relative z-10" />
+      <span className="relative z-10 tracking-tight">{label}</span>
     </div>
   );
 };

@@ -3,10 +3,6 @@ import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { TableSkeleton } from "./LoadingSkeleton";
 
-/**
- * Reusable sortable Enterprise DataTable with sticky header and Midnight Intelligence styling.
- * Columns: [{ key, header, align?, sortable?, sortValue?, render, className?, headerClassName? }]
- */
 const DataTable = ({
   columns = [],
   data = [],
@@ -86,11 +82,17 @@ const DataTable = ({
   };
 
   return (
-    <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] shadow-[0_4px_24px_-8px_rgba(0,0,0,0.5)] overflow-hidden">
-      <div className="overflow-x-auto max-h-[640px]">
+    <div className="rounded-[14px] surface-raised overflow-hidden">
+      <div className="overflow-x-auto max-h-[640px] scroll-fade-x">
         <table className="w-full border-collapse text-sm">
-          <thead className={stickyHeader ? "sticky top-0 z-10" : ""}>
-            <tr className="bg-[#0D1222] border-b border-white/[0.08]">
+          <thead
+            className={
+              stickyHeader
+                ? "sticky top-0 z-10 bg-[var(--bg-glass)] backdrop-blur-md"
+                : "bg-[var(--bg-base)]"
+            }
+          >
+            <tr className="border-b border-[var(--border-subtle)]">
               {columns.map((col) => {
                 const isSorted = sortConfig?.key === col.key;
                 return (
@@ -98,11 +100,13 @@ const DataTable = ({
                     key={col.key}
                     scope="col"
                     onClick={() => handleSort(col)}
-                    className={`py-3.5 px-4 text-[11px] font-semibold uppercase tracking-wider text-[#9BA6BD] whitespace-nowrap select-none ${alignClass(
+                    className={`py-3.5 px-4 micro-label whitespace-nowrap select-none ${alignClass(
                       col.align
-                    )} ${col.sortable ? "cursor-pointer hover:text-[#F4F5FF] transition-colors" : ""} ${
-                      col.headerClassName || ""
-                    }`}
+                    )} ${
+                      col.sortable
+                        ? "cursor-pointer hover:text-[var(--text-primary)] transition-colors"
+                        : ""
+                    } ${col.headerClassName || ""}`}
                   >
                     <span
                       className={`inline-flex items-center gap-1.5 ${
@@ -115,15 +119,15 @@ const DataTable = ({
                     >
                       <span>{col.header}</span>
                       {col.sortable && (
-                        <span className="text-[#69758D]">
+                        <span className="text-[var(--text-muted)]">
                           {isSorted ? (
                             sortConfig.direction === "asc" ? (
-                              <ArrowUp size={12} className="text-[#9177FF]" />
+                              <ArrowUp size={12} className="text-[var(--accent-ink)]" />
                             ) : (
-                              <ArrowDown size={12} className="text-[#9177FF]" />
+                              <ArrowDown size={12} className="text-[var(--accent-ink)]" />
                             )
                           ) : (
-                            <ArrowUpDown size={12} className="opacity-50" />
+                            <ArrowUpDown size={12} className="opacity-45" />
                           )}
                         </span>
                       )}
@@ -134,24 +138,31 @@ const DataTable = ({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-white/[0.055]">
+          <tbody className="divide-y divide-[var(--border-subtle)]">
             {sortedData.map((row, idx) => (
               <tr
                 key={rowKey(row, idx)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`transition-colors duration-150 ${
+                className={`group/row relative transition-colors duration-150 ${
                   onRowClick
-                    ? "cursor-pointer hover:bg-[#192238]/80"
-                    : "hover:bg-white/[0.025]"
+                    ? "cursor-pointer hover:bg-[var(--bg-overlay)]/85"
+                    : "hover:bg-[var(--bg-overlay)]/55"
                 }`}
               >
-                {columns.map((col) => (
+                {columns.map((col, cIdx) => (
                   <td
                     key={col.key}
-                    className={`py-3.5 px-4 text-sm text-[#F4F5FF] ${alignClass(
+                    className={`relative py-3.5 px-4 text-sm text-[var(--text-primary)] ${alignClass(
                       col.align
                     )} ${col.className || ""}`}
                   >
+                    {/* Sliding 2px left accent bar on row hover */}
+                    {cIdx === 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[var(--accent)] opacity-0 -translate-x-1 group-hover/row:opacity-100 group-hover/row:translate-x-0 transition-all duration-150"
+                      />
+                    )}
                     {col.render ? col.render(row, idx) : row[col.key]}
                   </td>
                 ))}

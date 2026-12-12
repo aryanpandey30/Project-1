@@ -14,22 +14,23 @@ const FilterDropdown = ({
       {Icon && (
         <Icon
           size={14}
-          className="absolute left-3 text-[#69758D] pointer-events-none"
+          strokeWidth={1.5}
+          className="absolute left-3 text-[var(--text-muted)] pointer-events-none"
         />
       )}
       <select
         aria-label={label || "Filter"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`appearance-none bg-[#131A2B] hover:bg-[#192238] border border-white/[0.085] rounded-[10px] ${
+        className={`appearance-none bg-[var(--bg-base)] hover:bg-[var(--bg-overlay)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-[10px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)] ${
           Icon ? "pl-8" : "pl-3.5"
-        } pr-8 py-2 text-xs sm:text-sm font-medium text-[#F4F5FF] focus:outline-none focus:border-[#7957FF]/60 focus:ring-2 focus:ring-[#7957FF]/20 transition-all cursor-pointer`}
+        } pr-8 py-2 text-xs sm:text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-all cursor-pointer`}
       >
         {options.map((opt) => (
           <option
             key={opt.value}
             value={opt.value}
-            className="bg-[#0D1222] text-[#F4F5FF]"
+            className="bg-[var(--bg-raised)] text-[var(--text-primary)]"
           >
             {opt.label}
           </option>
@@ -37,7 +38,8 @@ const FilterDropdown = ({
       </select>
       <ChevronDown
         size={14}
-        className="absolute right-2.5 text-[#69758D] pointer-events-none"
+        strokeWidth={1.5}
+        className="absolute right-2.5 text-[var(--text-muted)] pointer-events-none"
       />
     </div>
   );

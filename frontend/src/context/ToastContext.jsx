@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 const ToastContext = createContext(null);
+const TOAST_DURATION = 4200;
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
@@ -14,11 +15,11 @@ export const ToastProvider = ({ children }) => {
   const showToast = useCallback(
     (message, type = "success") => {
       const id = Date.now() + Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
 
       setTimeout(() => {
         removeToast(id);
-      }, 4200);
+      }, TOAST_DURATION);
     },
     [removeToast]
   );
@@ -30,51 +31,69 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ showToast, success, error, info }}>
       {children}
-      {/* Toast Notification Container */}
       <div
         aria-live="polite"
-        className="fixed top-5 right-5 z-[70] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"
+        aria-atomic="false"
+        className="fixed top-5 right-5 z-[80] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"
       >
         <AnimatePresence>
           {toasts.map((t) => {
-            const tone =
+            const barColor =
               t.type === "success"
-                ? "border-[#26D99A]/35 bg-[#131A2B]/95 text-[#F4F5FF]"
+                ? "bg-[var(--status-healthy)]"
                 : t.type === "error"
-                ? "border-[#FF647C]/35 bg-[#131A2B]/95 text-[#F4F5FF]"
-                : "border-[#42D6FF]/35 bg-[#131A2B]/95 text-[#F4F5FF]";
+                ? "bg-[var(--status-critical)]"
+                : "bg-[var(--accent)]";
 
             return (
               <motion.div
                 key={t.id}
-                initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                layout
+                drag="x"
+                dragConstraints={{ left: 0, right: 200 }}
+                dragElastic={0.3}
+                onDragEnd={(_, infoObj) => {
+                  if (infoObj.offset.x > 70) removeToast(t.id);
+                }}
+                initial={{ opacity: 0, y: -12, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-[14px] border shadow-[0_16px_40px_-8px_rgba(0,0,0,0.75)] backdrop-blur-md ${tone}`}
+                exit={{ opacity: 0, x: 40, scale: 0.95 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-auto relative overflow-hidden surface-overlay backdrop-blur-md rounded-[14px] p-3.5 cursor-grab active:cursor-grabbing"
               >
-                <div className="shrink-0 mt-0.5">
-                  {t.type === "success" && (
-                    <CheckCircle2 size={17} className="text-[#26D99A]" />
-                  )}
-                  {t.type === "error" && (
-                    <AlertCircle size={17} className="text-[#FF647C]" />
-                  )}
-                  {t.type === "info" && (
-                    <Info size={17} className="text-[#42D6FF]" />
-                  )}
+                <div className="flex items-start gap-3">
+                  <div className="shrink-0 mt-0.5">
+                    {t.type === "success" && (
+                      <CheckCircle2 size={16} strokeWidth={1.75} className="text-[var(--status-healthy)]" />
+                    )}
+                    {t.type === "error" && (
+                      <AlertCircle size={16} strokeWidth={1.75} className="text-[var(--status-critical)]" />
+                    )}
+                    {t.type === "info" && (
+                      <Info size={16} strokeWidth={1.75} className="text-[var(--accent-ink)]" />
+                    )}
+                  </div>
+                  <div className="flex-1 text-xs sm:text-sm font-medium leading-snug text-[var(--text-primary)]">
+                    {t.message}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeToast(t.id)}
+                    aria-label="Dismiss notification"
+                    className="shrink-0 p-1 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    <X size={13} strokeWidth={1.5} />
+                  </button>
                 </div>
-                <div className="flex-1 text-xs sm:text-sm font-medium leading-snug text-[#F4F5FF]">
-                  {t.message}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeToast(t.id)}
-                  aria-label="Dismiss notification"
-                  className="shrink-0 p-1 rounded-md text-[#9BA6BD] hover:text-[#F4F5FF] hover:bg-white/[0.06] transition-colors cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
+
+                {/* Progress bar */}
+                <motion.div
+                  initial={{ scaleX: 1 }}
+                  animate={{ scaleX: 0 }}
+                  transition={{ duration: TOAST_DURATION / 1000, ease: "linear" }}
+                  style={{ transformOrigin: "left" }}
+                  className={`absolute bottom-0 left-0 right-0 h-[2px] opacity-80 ${barColor}`}
+                />
               </motion.div>
             );
           })}

@@ -10,29 +10,29 @@ const SearchInput = ({
 }) => {
   return (
     <div className={`relative w-full ${className}`}>
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#69758D]">
-        <Search size={15} />
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
+        <Search size={14} strokeWidth={1.5} />
       </div>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-9 pr-9 py-2 bg-[#0D1222] border border-white/[0.085] rounded-[10px] text-sm text-[#F4F5FF] placeholder-[#69758D] focus:outline-none focus:border-[#7957FF]/60 focus:ring-2 focus:ring-[#7957FF]/20 transition-all"
+        className="w-full pl-9 pr-9 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[10px] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.22)] focus:outline-none focus:border-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-all"
       />
       {value ? (
         <button
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#69758D] hover:text-[#F4F5FF] transition-colors cursor-pointer"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
         >
-          <X size={14} />
+          <X size={14} strokeWidth={1.5} />
         </button>
       ) : (
         shortcutHint && (
           <div className="absolute inset-y-0 right-0 pr-3 hidden sm:flex items-center pointer-events-none">
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-[#69758D] bg-white/[0.04] border border-white/[0.08] rounded">
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-overlay)] border border-[var(--border-strong)] border-b-2 rounded-[6px]">
               {shortcutHint}
             </kbd>
           </div>

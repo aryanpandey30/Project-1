@@ -10,10 +10,9 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { BrainCircuit, Sparkles, Flame } from "lucide-react";
+import { Radio, Sparkles, Flame } from "lucide-react";
 import { CHART_THEME } from "../../design/tokens";
 import { ChartSkeleton } from "../ui/LoadingSkeleton";
-import EmptyState from "../ui/EmptyState";
 
 const ForecastTooltip = ({ active, payload, label }) => {
   if (!active || !payload || payload.length === 0) return null;
@@ -29,14 +28,16 @@ const ForecastTooltip = ({ active, payload, label }) => {
     row.confidenceUpper !== undefined;
 
   return (
-    <div className="rounded-[12px] bg-[#192238]/95 border border-white/[0.12] px-3.5 py-3 shadow-[0_16px_38px_-6px_rgba(0,0,0,0.85)] backdrop-blur-md min-w-[200px]">
-      <div className="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-white/[0.08]">
-        <span className="text-[11px] font-mono font-medium text-[#9BA6BD]">{label}</span>
+    <div className="rounded-[10px] bg-[var(--bg-glass)] border border-[var(--border-strong)] px-3.5 py-3 shadow-[var(--shadow-overlay)] backdrop-blur-md min-w-[205px]">
+      <div className="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-[var(--border-subtle)]">
+        <span className="text-[11px] font-mono font-medium text-[var(--text-secondary)]">
+          {label}
+        </span>
         <span
-          className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+          className={`text-[10px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-[6px] ${
             row.type === "FORECAST"
-              ? "bg-[#42D6FF]/15 text-[#42D6FF]"
-              : "bg-[#7957FF]/15 text-[#9177FF]"
+              ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+              : "bg-[var(--secondary-soft)] text-[var(--secondary)]"
           }`}
         >
           {row.type === "FORECAST" ? "Forecast" : "Historical"}
@@ -46,11 +47,11 @@ const ForecastTooltip = ({ active, payload, label }) => {
       <div className="space-y-1.5 text-xs">
         {hasActual && (
           <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-2 text-[#9BA6BD]">
-              <span className="w-2 h-2 rounded-full bg-[#7957FF]" />
+            <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <span className="w-2 h-2 rounded-full bg-[var(--secondary)]" />
               Actual Demand
             </span>
-            <span className="font-mono font-semibold text-[#F4F5FF] tabular-nums">
+            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
               {row.actualSales} units
             </span>
           </div>
@@ -58,28 +59,28 @@ const ForecastTooltip = ({ active, payload, label }) => {
 
         {hasForecast && (
           <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-2 text-[#9BA6BD]">
-              <span className="w-2 h-2 rounded-full bg-[#42D6FF]" />
+            <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
               Predicted Demand
             </span>
-            <span className="font-mono font-semibold text-[#42D6FF] tabular-nums">
+            <span className="font-mono font-semibold text-[var(--accent-ink)] tabular-nums">
               {row.predictedDemand} units
             </span>
           </div>
         )}
 
         {hasCI && (
-          <div className="flex items-center justify-between gap-4 pt-1 border-t border-white/[0.06]">
-            <span className="text-[#69758D]">95% Confidence</span>
-            <span className="font-mono text-[#F4F5FF] tabular-nums">
+          <div className="flex items-center justify-between gap-4 pt-1 border-t border-[var(--border-subtle)]">
+            <span className="text-[var(--text-muted)]">95% Confidence</span>
+            <span className="font-mono text-[var(--text-primary)] tabular-nums">
               {row.confidenceLower} – {row.confidenceUpper}
             </span>
           </div>
         )}
 
         {row.eventMarker && (
-          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[#FFB84D]">
-            <Flame size={12} className="shrink-0" />
+          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--status-low)]">
+            <Flame size={12} strokeWidth={1.5} className="shrink-0" />
             <span className="truncate">{row.eventMarker}</span>
           </div>
         )}
@@ -93,6 +94,7 @@ const ForecastChart = ({
   productName,
   algorithmUsed,
   loading = false,
+  thinkingStage = 0,
   onGenerateClick,
 }) => {
   const { formattedData, boundaryDate, hasConfidenceInterval } = useMemo(() => {
@@ -124,7 +126,6 @@ const ForecastChart = ({
       const hasLower = d.confidenceLower !== undefined && d.confidenceLower !== null;
       const hasUpper = d.confidenceUpper !== undefined && d.confidenceUpper !== null;
 
-      // Bridge the last historical point to the forecast line for visual continuity
       const isBridge = idx === lastActualIdx && firstForecastIdx > lastActualIdx;
       const forecastBridge = isBridge
         ? d.actualSales
@@ -132,7 +133,12 @@ const ForecastChart = ({
         ? d.predictedDemand
         : null;
 
-      const ciBase = hasLower && hasUpper ? d.confidenceLower : isBridge ? d.actualSales : null;
+      const ciBase =
+        hasLower && hasUpper
+          ? d.confidenceLower
+          : isBridge
+          ? d.actualSales
+          : null;
       const ciSpan =
         hasLower && hasUpper
           ? Math.max(0, d.confidenceUpper - d.confidenceLower)
@@ -166,67 +172,116 @@ const ForecastChart = ({
     };
   }, [data]);
 
+  const STAGES = [
+    "Loading historical telemetry",
+    "Fitting seasonal multipliers",
+    "Computing 95% confidence bounds",
+  ];
+
   if (loading) {
-    return <ChartSkeleton height="h-80" />;
+    return (
+      <div className="space-y-3">
+        <div className="rounded-[14px] surface-raised p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--accent)]" />
+            </span>
+            <span className="text-xs font-mono text-[var(--accent-ink)]">
+              {STAGES[thinkingStage % STAGES.length]}...
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+            {STAGES.map((label, i) => (
+              <span
+                key={label}
+                className={
+                  i <= thinkingStage ? "text-[var(--text-primary)]" : "opacity-45"
+                }
+              >
+                {i + 1}. {label.split(" ")[0]}
+                {i < STAGES.length - 1 ? " →" : ""}
+              </span>
+            ))}
+          </div>
+        </div>
+        <ChartSkeleton height="h-72" />
+      </div>
+    );
   }
 
   if (!data || data.length === 0) {
     return (
-      <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] p-6">
-        <EmptyState
-          icon={BrainCircuit}
-          accent="cyan"
-          title="Ready to Generate Predictive Demand Trajectory"
-          description="Select a target SKU, forecasting horizon, and ML algorithm above to visualize historical demand alongside future projections and 95% confidence bounds."
-          action={
-            onGenerateClick && (
-              <button
-                type="button"
-                onClick={onGenerateClick}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#42D6FF]/15 hover:bg-[#42D6FF]/25 border border-[#42D6FF]/35 text-[#42D6FF] text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Sparkles size={14} />
-                Run Selected Forecast
-              </button>
-            )
-          }
-        />
+      <div className="rounded-[14px] surface-raised py-9 px-6 flex flex-col items-center justify-center text-center">
+        {/* Compact animated orbital pulse icon */}
+        <div className="relative flex items-center justify-center w-14 h-14 mb-4">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border border-dashed border-[var(--accent-border)] animate-[beam-spin_12s_linear_infinite]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-2 rounded-full border border-[var(--secondary-border)]"
+          />
+          <Radio size={20} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
+        </div>
+
+        <h4 className="font-display text-2xl text-[var(--text-primary)] tracking-tight">
+          Ready to project future demand
+        </h4>
+        <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-md leading-relaxed">
+          Select a target SKU and forecasting model above to plot historical velocity against
+          predicted demand and 95% confidence bounds.
+        </p>
+
+        {onGenerateClick && (
+          <button
+            type="button"
+            onClick={onGenerateClick}
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#07090F] text-xs font-semibold transition-all cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+          >
+            <Sparkles size={14} strokeWidth={1.75} />
+            Run Selected Forecast
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="rounded-[14px] border border-white/[0.075] bg-[#131A2B] shadow-[0_6px_28px_-8px_rgba(0,0,0,0.55)] p-5 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-white/[0.06]">
+    <div className="rounded-[14px] surface-raised p-5 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-[var(--border-subtle)]">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h4 className="text-sm sm:text-base font-semibold text-[#F4F5FF] tracking-tight">
-              Demand Forecast Trajectory &amp; Confidence Interval
+            <h4 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] tracking-tight">
+              Demand Trajectory &amp; Confidence Interval
             </h4>
             {algorithmUsed && (
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#42D6FF]/10 text-[#42D6FF] border border-[#42D6FF]/25">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)]">
                 {algorithmUsed}
               </span>
             )}
           </div>
           {productName && (
-            <p className="text-xs text-[#9BA6BD] font-mono mt-1">{productName}</p>
+            <p className="text-xs text-[var(--text-secondary)] font-mono mt-1">
+              {productName}
+            </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs text-[#9BA6BD]">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-[#7957FF] rounded-full" />
-            Historical Demand
+            <span className="w-3 h-0.5 bg-[#8B7CFF] rounded-full" />
+            Historical
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 border-t-2 border-dashed border-[#42D6FF]" />
-            Predicted Demand
+            <span className="w-3 h-0.5 border-t-2 border-dashed border-[#C6F432]" />
+            Forecast
           </span>
           {hasConfidenceInterval && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-2.5 rounded-xs bg-[#42D6FF]/20 border border-[#42D6FF]/40" />
-              95% Confidence Band
+              <span className="w-3 h-2.5 rounded-[3px] bg-[#C6F432]/20 border border-[#C6F432]/40" />
+              95% CI Ribbon
             </span>
           )}
         </div>
@@ -236,53 +291,50 @@ const ForecastChart = ({
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={formattedData}
-            margin={{ top: 14, right: 18, left: -8, bottom: 4 }}
+            margin={{ top: 18, right: 18, left: -8, bottom: 4 }}
           >
             <defs>
               <linearGradient id="ciRangeGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#42D6FF" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#42D6FF" stopOpacity={0.05} />
+                <stop offset="0%" stopColor="#C6F432" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="#8B7CFF" stopOpacity={0.05} />
               </linearGradient>
             </defs>
 
             <CartesianGrid
-              strokeDasharray="3 3"
+              strokeDasharray="3 4"
               vertical={false}
               stroke={CHART_THEME.gridStroke}
             />
             <XAxis
               dataKey="date"
-              stroke={CHART_THEME.axisStroke}
               tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
               tickLine={false}
-              axisLine={{ stroke: CHART_THEME.axisStroke }}
+              axisLine={false}
             />
             <YAxis
-              stroke={CHART_THEME.axisStroke}
               tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip
-              cursor={{ stroke: "rgba(66, 214, 255, 0.28)", strokeDasharray: "4 4" }}
+              cursor={{ stroke: "var(--border-strong)", strokeDasharray: "3 3" }}
               content={<ForecastTooltip />}
             />
 
             {boundaryDate && (
               <ReferenceLine
                 x={boundaryDate}
-                stroke="rgba(255, 255, 255, 0.2)"
+                stroke="var(--border-strong)"
                 strokeDasharray="4 4"
                 label={{
-                  value: "Forecast Horizon →",
+                  value: "Today",
                   position: "insideTopRight",
-                  fill: "#9BA6BD",
-                  fontSize: 10,
+                  fill: "var(--text-secondary)",
+                  fontSize: 11,
                 }}
               />
             )}
 
-            {/* Confidence Interval Band (stacked transparent base + cyan span) */}
             {hasConfidenceInterval && (
               <Area
                 type="monotone"
@@ -298,50 +350,60 @@ const ForecastChart = ({
                 type="monotone"
                 stackId="confidence"
                 dataKey="_ciSpan"
-                stroke="rgba(66, 214, 255, 0.25)"
+                stroke="rgba(198, 244, 50, 0.28)"
                 strokeWidth={1}
                 fill="url(#ciRangeGrad)"
-                isAnimationActive={true}
+                animationDuration={750}
               />
             )}
 
-            {/* Historical Actual Sales */}
             <Line
               type="monotone"
               dataKey="actualSales"
               name="Actual Demand"
-              stroke="#7957FF"
-              strokeWidth={2.5}
-              dot={{ r: 4, fill: "#7957FF", stroke: "#080B16", strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: "#9177FF", stroke: "#080B16", strokeWidth: 2 }}
+              stroke="#8B7CFF"
+              strokeWidth={2}
+              dot={{ r: 3.5, fill: "#8B7CFF", stroke: "var(--bg-raised)", strokeWidth: 2 }}
+              activeDot={{ r: 5.5, fill: "#8B7CFF", stroke: "var(--bg-raised)", strokeWidth: 2 }}
               connectNulls={false}
+              animationDuration={800}
             />
 
-            {/* Forecast Projection Line */}
             <Line
               type="monotone"
               dataKey="_forecastLine"
               name="Predicted Demand"
-              stroke="#42D6FF"
-              strokeWidth={2.75}
+              stroke="#C6F432"
+              strokeWidth={2.5}
               strokeDasharray="6 5"
+              className="forecast-dash-march"
               dot={(props) => {
                 const { cx, cy, payload } = props;
                 if (!cx || !cy || payload?.predictedDemand === null) return null;
                 return (
-                  <circle
-                    key={`dot-${payload.date}`}
-                    cx={cx}
-                    cy={cy}
-                    r={5.5}
-                    fill="#42D6FF"
-                    stroke="#080B16"
-                    strokeWidth={2.5}
-                  />
+                  <g key={`fdot-${payload.date}`}>
+                    <circle cx={cx} cy={cy} r={8} fill="#C6F432" opacity={0.2}>
+                      <animate
+                        attributeName="r"
+                        values="5;10;5"
+                        dur="2.2s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={4.5}
+                      fill="#C6F432"
+                      stroke="var(--bg-raised)"
+                      strokeWidth={2}
+                    />
+                  </g>
                 );
               }}
-              activeDot={{ r: 7, fill: "#42D6FF", stroke: "#080B16", strokeWidth: 2 }}
+              activeDot={{ r: 6.5, fill: "#C6F432", stroke: "var(--bg-raised)", strokeWidth: 2 }}
               connectNulls
+              animationDuration={900}
             />
           </ComposedChart>
         </ResponsiveContainer>

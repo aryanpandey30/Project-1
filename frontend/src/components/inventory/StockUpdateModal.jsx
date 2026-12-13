@@ -4,6 +4,7 @@ import Modal from "../ui/Modal";
 import InputField from "../common/InputField";
 import SelectField from "../common/SelectField";
 import StatusBadge from "../ui/StatusBadge";
+import { Units } from "../ui/Display";
 import { PrimaryButton, SecondaryButton } from "../ui/Button";
 
 const StockUpdateModal = ({ item, isOpen, onClose, onSave }) => {
@@ -79,15 +80,17 @@ const StockUpdateModal = ({ item, isOpen, onClose, onSave }) => {
         <div className="p-3.5 rounded-[10px] surface-raised flex items-center justify-between gap-3">
           <div>
             <span className="micro-label block">Current Stock</span>
-            <span className="text-lg font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-              {item.currentStock} units
-            </span>
+            <Units
+              value={item.currentStock}
+              className="text-lg font-semibold text-[var(--text-primary)]"
+            />
           </div>
           <div className="text-right">
             <span className="micro-label block mb-0.5">Projected</span>
-            <span className="text-sm font-mono font-semibold text-[var(--status-healthy)] tabular-nums">
-              {projectedStock} units
-            </span>
+            <Units
+              value={projectedStock}
+              className="text-sm font-semibold text-[var(--status-healthy)]"
+            />
           </div>
           <StatusBadge status={item.status} size="sm" />
         </div>

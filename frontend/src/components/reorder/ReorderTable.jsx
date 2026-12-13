@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import DataTable from "../ui/DataTable";
 import StatusBadge from "../ui/StatusBadge";
 import { IconButton } from "../ui/Button";
+import { Money, Num, Units, StockRop } from "../ui/Display";
 import Pagination from "../common/Pagination";
-import { formatCurrency } from "../../design/tokens";
 
 const STEPS = ["PENDING", "APPROVED", "ORDERED"];
 
@@ -162,10 +162,7 @@ const ReorderTable = ({
       sortable: true,
       sortValue: (r) => Number(r.currentStock || 0),
       render: (r) => (
-        <span className="font-mono text-xs tabular-nums whitespace-nowrap">
-          <strong className="text-[var(--text-primary)]">{r.currentStock}</strong>{" "}
-          <span className="text-[var(--text-muted)]">/ {r.reorderPoint}</span>
-        </span>
+        <StockRop stock={r.currentStock} rop={r.reorderPoint} className="num-table" />
       ),
     },
     {
@@ -175,9 +172,11 @@ const ReorderTable = ({
       sortable: true,
       sortValue: (r) => Number(r.recommendedQuantity || 0),
       render: (r) => (
-        <span className="font-mono font-semibold text-xs text-[var(--accent-ink)] tabular-nums whitespace-nowrap">
-          +{r.recommendedQuantity} units
-        </span>
+        <Units
+          value={r.recommendedQuantity}
+          signed
+          className="num-table font-semibold text-[var(--accent-ink)]"
+        />
       ),
     },
     {
@@ -187,8 +186,9 @@ const ReorderTable = ({
       sortable: true,
       sortValue: (r) => Number(r.leadTimeDays || 0),
       render: (r) => (
-        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-          {r.leadTimeDays ?? "—"}d
+        <span className="num-table text-[var(--text-secondary)] whitespace-nowrap">
+          <Num value={r.leadTimeDays} />
+          {r.leadTimeDays != null && <span className="text-[var(--text-muted)]">d</span>}
         </span>
       ),
     },
@@ -219,9 +219,10 @@ const ReorderTable = ({
       sortable: true,
       sortValue: (r) => Number(r.estimatedCost || 0),
       render: (r) => (
-        <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-          {formatCurrency(r.estimatedCost)}
-        </span>
+        <Money
+          value={r.estimatedCost}
+          className="num-table font-semibold text-[var(--text-primary)]"
+        />
       ),
     },
     {

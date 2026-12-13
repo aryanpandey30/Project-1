@@ -5,8 +5,9 @@ import { useAuth } from "../../context/AuthContext";
 import DataTable from "../ui/DataTable";
 import StatusBadge from "../ui/StatusBadge";
 import { IconButton } from "../ui/Button";
+import { Money, Num } from "../ui/Display";
 import Pagination from "../common/Pagination";
-import { formatCurrency, getCategoryTone } from "../../design/tokens";
+import { getCategoryTone } from "../../design/tokens";
 
 const ProductTable = ({
   products = [],
@@ -80,9 +81,7 @@ const ProductTable = ({
       sortable: true,
       sortValue: (p) => Number(p.unitPrice || 0),
       render: (p) => (
-        <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-          {formatCurrency(p.unitPrice)}
-        </span>
+        <Money value={p.unitPrice} className="num-table font-medium text-[var(--text-primary)]" />
       ),
     },
     {
@@ -92,9 +91,7 @@ const ProductTable = ({
       sortable: true,
       sortValue: (p) => Number(p.unitCost || 0),
       render: (p) => (
-        <span className="font-mono text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-          {formatCurrency(p.unitCost)}
-        </span>
+        <Money value={p.unitCost} className="num-table text-[var(--text-secondary)]" />
       ),
     },
     {
@@ -104,8 +101,9 @@ const ProductTable = ({
       sortable: true,
       sortValue: (p) => Number(p.leadTimeDays || 0),
       render: (p) => (
-        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-          {p.leadTimeDays}d
+        <span className="num-table text-xs text-[var(--text-secondary)] whitespace-nowrap">
+          <Num value={p.leadTimeDays} />
+          <span className="text-[var(--text-muted)]">d</span>
         </span>
       ),
     },
@@ -129,9 +127,7 @@ const ProductTable = ({
 
         return (
           <div className="inline-flex flex-col items-end gap-1 min-w-[68px]">
-            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-              {qty}
-            </span>
+            <Num value={qty} className="num-table font-semibold text-[var(--text-primary)]" />
             <div className="w-14 h-1 rounded-full bg-[var(--bg-overlay)] overflow-hidden">
               <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${barColor}`} />
             </div>

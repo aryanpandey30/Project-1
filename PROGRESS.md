@@ -3,8 +3,8 @@
 ## Phase Checklist
 
 - [x] **Phase 0: Audit** — Inventory all pages, modals, and every numeric/date/typography formatting site
-- [ ] **Phase 1: One Numeric System** — `src/lib/format.js`, display components (`<Money>`, `<Num>`, `<Percent>`, `<Units>`, `<Delta>`, `<DateText>`), `.num` lining-tabular sans, count-up hardening, round chart ticks, unit tests
-- [ ] **Phase 2: Color & Chart Semantics** — Unified revenue/unit/forecast semantic tokens across Dashboard, Sales, Forecast, Inventory
+- [x] **Phase 1: One Numeric System** — `src/lib/format.js`, display components (`<Money>`, `<Num>`, `<Percent>`, `<Units>`, `<Delta>`, `<DateText>`), `.num` lining-tabular sans, count-up hardening, round chart ticks, unit tests
+- [x] **Phase 2: Color & Chart Semantics** — Unified revenue/unit/forecast semantic tokens across Dashboard, Sales, Forecast, Inventory
 - [ ] **Phase 3: Light Theme Repair** — Cool neutral surfaces (`#F5F6F8` / `#FFFFFF`), deep olive/green `#3F6212` text/line accent, WCAG AA contrast across all components
 - [ ] **Phase 4: Table, Modal & Overflow Detailing** — Fixed `<colgroup>` on Reorder table, non-clipped dates on Sales/Forecast, single-scroll Notification Center, shared badge consistency
 - [ ] **Phase 5: Micro-Polish** — Blur-free card reveals, hero KPI contrast & glow alignment, Login `100dvh` centering, uniform eyebrow labels, toast offset, accessibility focus/aria pass

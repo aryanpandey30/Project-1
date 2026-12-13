@@ -1,4 +1,5 @@
 import React from "react";
+import { formatDelta } from "../../lib/format";
 
 const ChartTooltip = ({
   active,
@@ -21,22 +22,21 @@ const ChartTooltip = ({
   const deltaPct = visibleItems[0]?.payload?._deltaPct;
 
   return (
-    <div className="rounded-[10px] bg-[var(--bg-glass)] border border-[var(--border-strong)] px-3.5 py-2.5 shadow-[var(--shadow-overlay)] backdrop-blur-md min-w-[175px]">
+    <div className="rounded-[10px] bg-[var(--bg-glass)] border border-[var(--border-strong)] px-3.5 py-2.5 shadow-[var(--shadow-overlay)] backdrop-blur-md min-w-[185px]">
       {label !== undefined && label !== null && (
         <div className="flex items-center justify-between gap-3 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
-          <span className="text-[11px] font-mono font-medium text-[var(--text-secondary)]">
+          <span className="num-caption font-medium text-[var(--text-secondary)]">
             {labelFormatter ? labelFormatter(label) : label}
           </span>
           {showDelta && deltaPct !== null && deltaPct !== undefined && (
             <span
-              className={`text-[10px] font-mono font-semibold tabular-nums ${
+              className={`num text-[11px] font-semibold ${
                 deltaPct >= 0
                   ? "text-[var(--status-healthy)]"
                   : "text-[var(--status-critical)]"
               }`}
             >
-              {deltaPct >= 0 ? "+" : ""}
-              {deltaPct.toFixed(1)}% vs prev
+              {formatDelta(deltaPct)} vs prev
             </span>
           )}
         </div>
@@ -46,7 +46,7 @@ const ChartTooltip = ({
           const formatted = valueFormatter
             ? valueFormatter(entry.value, entry.name, entry)
             : entry.value;
-          const color = entry.color || entry.payload?.color || "#C6F432";
+          const color = entry.color || entry.payload?.color || "var(--accent-ink)";
 
           return (
             <div
@@ -60,7 +60,7 @@ const ChartTooltip = ({
                 />
                 <span className="truncate max-w-[140px]">{entry.name}</span>
               </span>
-              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              <span className="num font-semibold text-[var(--text-primary)]">
                 {formatted}
               </span>
             </div>

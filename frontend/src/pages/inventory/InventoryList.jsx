@@ -17,6 +17,7 @@ import MetricCard from "../../components/ui/MetricCard";
 import SearchInput from "../../components/ui/SearchInput";
 import Drawer from "../../components/ui/Drawer";
 import StatusBadge from "../../components/ui/StatusBadge";
+import { Money, Units, DateText } from "../../components/ui/Display";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { MetricGridSkeleton } from "../../components/ui/LoadingSkeleton";
 import ChartCard from "../../components/charts/ChartCard";
@@ -28,7 +29,7 @@ import InventoryTable from "../../components/inventory/InventoryTable";
 import StockUpdateModal from "../../components/inventory/StockUpdateModal";
 import { getAllInventory, updateStock } from "../../services/inventoryService";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber, formatRelativeTime } from "../../design/tokens";
+import { formatUnits } from "../../lib/format";
 
 const PAGE_SIZE = 10;
 
@@ -119,10 +120,10 @@ const InventoryList = () => {
   );
 
   const healthSegments = [
-    { name: "Healthy", value: stats.healthy, color: "#34D399" },
-    { name: "Low Stock", value: stats.low, color: "#FFB347" },
-    { name: "Critical", value: stats.critical, color: "#FF6B7A" },
-    { name: "Overstock", value: stats.overstocked, color: "#38BDF8" },
+    { name: "Healthy", value: stats.healthy, color: "var(--status-healthy)" },
+    { name: "Low Stock", value: stats.low, color: "var(--status-low)" },
+    { name: "Critical", value: stats.critical, color: "var(--status-critical)" },
+    { name: "Overstock", value: stats.overstocked, color: "var(--status-overstock)" },
   ];
 
   return (
@@ -142,7 +143,7 @@ const InventoryList = () => {
           subtitle="Real-time stock availability, safety stock buffers, and reorder thresholds."
           accent="inventory"
           icon={Boxes}
-          badge={`${formatNumber(stats.totalUnits)} units`}
+          badge={formatUnits(stats.totalUnits)}
           actions={
             <Link to="/reorders">
               <SecondaryButton size="sm" icon={RefreshCw}>
@@ -160,45 +161,40 @@ const InventoryList = () => {
             <MetricCard
               priority="primary"
               title="Total Stock Units"
-              value={formatNumber(stats.totalUnits)}
               numericValue={stats.totalUnits}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle={`Across ${inventory.length} SKUs`}
               icon={Boxes}
               accent="emerald"
             />
             <MetricCard
               title="Healthy SKUs"
-              value={formatNumber(stats.healthy)}
               numericValue={stats.healthy}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Optimal buffer zone"
               icon={CheckCircle2}
               accent="emerald"
             />
             <MetricCard
               title="Low Stock"
-              value={formatNumber(stats.low)}
               numericValue={stats.low}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="At or below ROP"
               icon={AlertTriangle}
               accent="amber"
             />
             <MetricCard
               title="Critical / Out"
-              value={formatNumber(stats.critical)}
               numericValue={stats.critical}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Immediate action"
               icon={AlertOctagon}
               accent="rose"
             />
             <MetricCard
               title="Overstocked"
-              value={formatNumber(stats.overstocked)}
               numericValue={stats.overstocked}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Above optimal cap"
               icon={Layers}
               accent="sky"
@@ -229,7 +225,7 @@ const InventoryList = () => {
             >
               <HorizontalBarComparison
                 data={categoryBreakdown}
-                barColor="#34D399"
+                barColor="var(--status-healthy)"
                 seriesLabel="Inventory Value"
               />
             </ChartCard>
@@ -342,77 +338,52 @@ const InventoryList = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="p-4 rounded-[12px] surface-raised">
                 <span className="micro-label block">Current On-Hand</span>
-                <span className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-1 inline-block">
-                  {inspectedItem.currentStock}
-                </span>
-                <span className="text-xs text-[var(--text-secondary)] ml-1.5">units</span>
+                <Units
+                  value={inspectedItem.currentStock}
+                  className="num-kpi text-[var(--text-primary)] mt-1 block"
+                />
               </div>
               <div className="p-4 rounded-[12px] surface-raised">
                 <span className="micro-label block">Inventory Value</span>
-                <span className="font-display text-3xl text-[var(--status-healthy)] tabular-nums mt-1 block">
-                  {formatCurrency(inspectedItem.totalInventoryValue)}
-                </span>
+                <Money
+                  value={inspectedItem.totalInventoryValue}
+                  className="text-2xl font-semibold num text-[var(--status-healthy)] mt-1 block"
+                />
               </div>
             </div>
 
             <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Safety Stock Buffer</span>
-                <span className="font-mono font-semibold text-[var(--text-primary)]">
-                  {inspectedItem.safetyStock} units
-                </span>
+                <Units value={inspectedItem.safetyStock} className="font-semibold text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Reorder Point (ROP)</span>
-                <span className="font-mono font-semibold text-[var(--status-low)]">
-                  {inspectedItem.reorderPoint} units
-                </span>
+                <Units value={inspectedItem.reorderPoint} className="font-semibold text-[var(--status-low)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Optimal Stock Level</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {inspectedItem.optimalStockLevel} units
-                </span>
+                <Units value={inspectedItem.optimalStockLevel} className="text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Maximum Capacity</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {inspectedItem.maxStockLevel ?? "—"} units
-                </span>
+                <Units value={inspectedItem.maxStockLevel} className="text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Last Restocked</span>
-                <span
-                  title={
-                    inspectedItem.lastRestockedAt
-                      ? formatRelativeTime(inspectedItem.lastRestockedAt)
-                      : ""
-                  }
-                  className="font-mono text-[var(--text-secondary)]"
-                >
-                  {inspectedItem.lastRestockedAt
-                    ? new Date(inspectedItem.lastRestockedAt).toLocaleDateString("en-IN", {
-                        dateStyle: "medium",
-                      })
-                    : "Not recorded"}
-                </span>
+                <DateText
+                  value={inspectedItem.lastRestockedAt}
+                  mode="date"
+                  className="text-[var(--text-secondary)]"
+                />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Last Updated</span>
-                <span
-                  title={
-                    inspectedItem.updatedAt
-                      ? formatRelativeTime(inspectedItem.updatedAt)
-                      : ""
-                  }
-                  className="font-mono text-[var(--text-secondary)]"
-                >
-                  {inspectedItem.updatedAt
-                    ? new Date(inspectedItem.updatedAt).toLocaleDateString("en-IN", {
-                        dateStyle: "medium",
-                      })
-                    : "—"}
-                </span>
+                <DateText
+                  value={inspectedItem.updatedAt}
+                  mode="date"
+                  className="text-[var(--text-secondary)]"
+                />
               </div>
             </div>
           </div>

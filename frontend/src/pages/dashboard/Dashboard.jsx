@@ -20,6 +20,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import MetricCard from "../../components/ui/MetricCard";
 import StatusBadge from "../../components/ui/StatusBadge";
 import EmptyState from "../../components/ui/EmptyState";
+import { Money, Num, Units, Percent, StockRop } from "../../components/ui/Display";
 import { MetricGridSkeleton, ChartSkeleton } from "../../components/ui/LoadingSkeleton";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import ChartCard from "../../components/charts/ChartCard";
@@ -29,13 +30,13 @@ import {
 } from "../../components/charts/AnalyticsCharts";
 import { getDashboardSummary } from "../../services/dashboardService";
 import {
-  formatCurrency,
-  formatNumber,
+  formatInt,
+  formatTime,
   sortChronologicalMonths,
-} from "../../design/tokens";
+} from "../../lib/format";
 
 const staggerCard = (index) => ({
-  initial: { opacity: 0, y: 8 },
+  initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
   transition: {
     delay: index * 0.04,
@@ -72,7 +73,6 @@ const Dashboard = () => {
     }
   };
 
-  // Chronologically sorted trend (fixes Dec -> Sep reverse ordering)
   const chronologicalTrend = useMemo(
     () => sortChronologicalMonths(data?.monthlySalesTrend || [], "month"),
     [data]
@@ -91,10 +91,10 @@ const Dashboard = () => {
 
   const stockDistribution = useMemo(
     () => [
-      { name: "Healthy", value: Number(data?.inStockCount || 0), color: "#34D399" },
-      { name: "Low Stock", value: Number(data?.lowStockCount || 0), color: "#FFB347" },
-      { name: "Critical", value: Number(data?.outOfStockCount || 0), color: "#FF6B7A" },
-      { name: "Overstock", value: Number(data?.overstockedCount || 0), color: "#38BDF8" },
+      { name: "Healthy", value: Number(data?.inStockCount || 0), color: "var(--status-healthy)" },
+      { name: "Low Stock", value: Number(data?.lowStockCount || 0), color: "var(--status-low)" },
+      { name: "Critical", value: Number(data?.outOfStockCount || 0), color: "var(--status-critical)" },
+      { name: "Overstock", value: Number(data?.overstockedCount || 0), color: "var(--status-overstock)" },
     ],
     [data]
   );
@@ -102,8 +102,8 @@ const Dashboard = () => {
   const totalTrackedStock = stockDistribution.reduce((s, d) => s + d.value, 0);
   const healthyPct =
     totalTrackedStock > 0
-      ? ((Number(data?.inStockCount || 0) / totalTrackedStock) * 100).toFixed(1)
-      : "0.0";
+      ? (Number(data?.inStockCount || 0) / totalTrackedStock) * 100
+      : 0;
 
   return (
     <div className="flex-1 pb-12">
@@ -118,14 +118,7 @@ const Dashboard = () => {
           subtitle="Live inventory telemetry, demand velocity, and automated EOQ replenishment."
           accent="dashboard"
           icon={Activity}
-          badge={
-            lastUpdated
-              ? `Synced ${lastUpdated.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}`
-              : undefined
-          }
+          badge={lastUpdated ? `Synced ${formatTime(lastUpdated)}` : undefined}
           actions={
             <>
               <div className="inline-flex items-center p-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[10px]">
@@ -177,10 +170,9 @@ const Dashboard = () => {
                 <MetricCard
                   priority="primary"
                   title="Inventory Valuation"
-                  value={formatCurrency(data?.totalInventoryValue)}
                   numericValue={Number(data?.totalInventoryValue || 0)}
-                  formatter={(v) => formatCurrency(v)}
-                  subtitle={`${formatNumber(data?.totalProducts)} active catalog SKUs`}
+                  valueType="money"
+                  subtitle={`${formatInt(data?.totalProducts)} active catalog SKUs`}
                   icon={IndianRupee}
                   accent="cyan"
                 />
@@ -189,12 +181,11 @@ const Dashboard = () => {
               <motion.div {...staggerCard(1)}>
                 <MetricCard
                   title="Gross Sales Revenue"
-                  value={formatCurrency(data?.totalSalesRevenue)}
                   numericValue={Number(data?.totalSalesRevenue || 0)}
-                  formatter={(v) => formatCurrency(v)}
-                  subtitle={`${formatNumber(data?.totalSalesCount)} historical orders`}
+                  valueType="money"
+                  subtitle={`${formatInt(data?.totalSalesCount)} historical orders`}
                   icon={TrendingUp}
-                  accent="violet"
+                  accent="cyan"
                   sparklineData={sparklineValues}
                 />
               </motion.div>
@@ -202,10 +193,9 @@ const Dashboard = () => {
               <motion.div {...staggerCard(2)}>
                 <MetricCard
                   title="Stock Alerts"
-                  value={formatNumber(data?.criticalAlertsCount)}
                   numericValue={Number(data?.criticalAlertsCount || 0)}
-                  formatter={(v) => formatNumber(Math.round(v))}
-                  subtitle={`${data?.outOfStockCount || 0} Critical · ${data?.lowStockCount || 0} Low Stock`}
+                  valueType="int"
+                  subtitle={`${formatInt(data?.outOfStockCount)} Critical · ${formatInt(data?.lowStockCount)} Low Stock`}
                   icon={AlertTriangle}
                   accent="rose"
                 />
@@ -214,9 +204,8 @@ const Dashboard = () => {
               <motion.div {...staggerCard(3)}>
                 <MetricCard
                   title="Pending Reorders"
-                  value={formatNumber(data?.pendingReordersCount)}
                   numericValue={Number(data?.pendingReordersCount || 0)}
-                  formatter={(v) => formatNumber(Math.round(v))}
+                  valueType="int"
                   subtitle="Automated EOQ queue"
                   icon={RefreshCw}
                   accent="amber"
@@ -234,9 +223,10 @@ const Dashboard = () => {
                   <Package size={14} strokeWidth={1.5} className="text-[var(--secondary)]" />
                   <span className="text-xs text-[var(--text-secondary)]">Tracked SKUs</span>
                 </div>
-                <span className="text-sm font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                  {formatNumber(data?.totalProducts)}
-                </span>
+                <Num
+                  value={data?.totalProducts}
+                  className="text-sm font-semibold text-[var(--text-primary)]"
+                />
               </div>
 
               <div className="rounded-[10px] surface-raised px-4 py-3 flex items-center justify-between">
@@ -244,9 +234,10 @@ const Dashboard = () => {
                   <ShieldCheck size={14} strokeWidth={1.5} className="text-[var(--status-healthy)]" />
                   <span className="text-xs text-[var(--text-secondary)]">Healthy Stock Ratio</span>
                 </div>
-                <span className="text-sm font-mono font-semibold text-[var(--status-healthy)] tabular-nums">
-                  {healthyPct}%
-                </span>
+                <Percent
+                  value={healthyPct}
+                  className="text-sm font-semibold text-[var(--status-healthy)]"
+                />
               </div>
 
               <div className="rounded-[10px] surface-raised px-4 py-3 flex items-center justify-between">
@@ -254,8 +245,11 @@ const Dashboard = () => {
                   <BrainCircuit size={14} strokeWidth={1.5} className="text-[var(--accent-ink)]" />
                   <span className="text-xs text-[var(--text-secondary)]">Active Models</span>
                 </div>
-                <span className="text-sm font-mono font-semibold text-[var(--accent-ink)] tabular-nums">
-                  {data?.recentForecasts?.length || 0} forecasts
+                <span className="text-sm num font-semibold text-[var(--accent-ink)]">
+                  <Num value={data?.recentForecasts?.length || 0} />{" "}
+                  <span className="text-[0.8em] font-normal text-[var(--text-secondary)]">
+                    {(data?.recentForecasts?.length || 0) === 1 ? "forecast" : "forecasts"}
+                  </span>
                 </span>
               </div>
             </motion.div>
@@ -273,8 +267,9 @@ const Dashboard = () => {
               emptyTitle="No historical revenue recorded"
               emptyDescription="Record sales orders to plot chronological revenue trends."
               badge={
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)] tabular-nums">
-                  Total {formatCurrency(data?.totalSalesRevenue)}
+                <span className="num-caption px-2 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)] inline-flex items-center gap-1">
+                  <span>Total</span>
+                  <Money value={data?.totalSalesRevenue} className="font-semibold" />
                 </span>
               }
               actions={
@@ -300,8 +295,8 @@ const Dashboard = () => {
               <RevenueTrendChart
                 data={filteredTrend}
                 mode={chartMode}
-                accentHex="#C6F432"
-                secondaryHex="#8B7CFF"
+                accentHex="var(--accent-ink)"
+                secondaryHex="var(--secondary)"
               />
             </ChartCard>
           </div>
@@ -321,7 +316,7 @@ const Dashboard = () => {
                     {stockDistribution.map((item) => {
                       const pct =
                         totalTrackedStock > 0
-                          ? ((item.value / totalTrackedStock) * 100).toFixed(0)
+                          ? (item.value / totalTrackedStock) * 100
                           : 0;
                       const isHighlighted = hoveredDonutSegment === item.name;
                       return (
@@ -342,11 +337,12 @@ const Dashboard = () => {
                             />
                             {item.name}
                           </span>
-                          <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                            {item.value}{" "}
-                            <span className="text-[10px] text-[var(--text-muted)]">
-                              {pct}%
-                            </span>
+                          <span className="num font-semibold text-[var(--text-primary)] inline-flex items-baseline gap-1.5">
+                            <Num value={item.value} />
+                            <Percent
+                              value={pct}
+                              className="num-caption font-normal text-[var(--text-muted)]"
+                            />
                           </span>
                         </div>
                       );
@@ -440,8 +436,9 @@ const Dashboard = () => {
                                 }`}
                               />
                             </div>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                              {al.currentStock} / {al.reorderPoint} ROP
+                            <span className="num-caption text-[var(--text-muted)]">
+                              <StockRop stock={al.currentStock} rop={al.reorderPoint} />{" "}
+                              <span>ROP</span>
                             </span>
                           </div>
                         </div>
@@ -510,7 +507,7 @@ const Dashboard = () => {
                           <div className="mt-2 flex items-center gap-2.5">
                             <div
                               className="w-28 h-1.5 rounded-full bg-[var(--bg-overlay)] overflow-hidden flex gap-0.5"
-                              title={`Current: ${curr} · Recommended: +${add}`}
+                              title={`Current: ${formatInt(curr)} · Recommended: +${formatInt(add)}`}
                             >
                               <div
                                 style={{ width: `${currPct}%` }}
@@ -518,21 +515,24 @@ const Dashboard = () => {
                               />
                               <div
                                 style={{ width: `${addPct}%` }}
-                                className="h-full bg-[var(--accent)] rounded-r-full"
+                                className="h-full bg-[var(--accent-ink)] rounded-r-full"
                               />
                             </div>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                              {curr} → {curr + add} units
+                            <span className="num-caption text-[var(--text-muted)] truncate">
+                              <Num value={curr} /> → <Units value={curr + add} />
                             </span>
                           </div>
                         </div>
-                        <div className="text-right shrink-0 tabular-nums">
-                          <span className="font-mono font-semibold text-sm text-[var(--accent-ink)] block">
-                            +{rec.recommendedQuantity}
-                          </span>
-                          <span className="text-xs font-mono text-[var(--text-muted)]">
-                            {formatCurrency(rec.estimatedCost)}
-                          </span>
+                        <div className="text-right shrink-0 num">
+                          <Units
+                            value={rec.recommendedQuantity}
+                            signed
+                            className="text-sm font-semibold text-[var(--accent-ink)] block"
+                          />
+                          <Money
+                            value={rec.estimatedCost}
+                            className="text-xs text-[var(--text-muted)] block mt-0.5"
+                          />
                         </div>
                       </div>
                     );
@@ -576,20 +576,21 @@ const Dashboard = () => {
                     <span className="font-mono text-xs font-semibold text-[var(--accent-ink)]">
                       {f.productSku}
                     </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-[6px] bg-[var(--bg-overlay)] text-[var(--text-secondary)]">
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--bg-overlay)] text-[var(--text-secondary)]">
                       {f.targetPeriod}
                     </span>
                   </div>
                   <p className="text-xs font-medium text-[var(--text-primary)] truncate">
                     {f.productName}
                   </p>
-                  <div className="flex items-baseline justify-between pt-2 border-t border-[var(--border-subtle)] tabular-nums">
-                    <span className="text-base font-mono font-semibold text-[var(--status-healthy)]">
-                      {f.predictedDemand} units
-                    </span>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1">
+                  <div className="flex items-baseline justify-between pt-2 border-t border-[var(--border-subtle)]">
+                    <Units
+                      value={f.predictedDemand}
+                      className="text-base font-semibold text-[var(--status-healthy)]"
+                    />
+                    <span className="num-caption text-[var(--text-muted)] flex items-center gap-1">
                       <Clock size={10} strokeWidth={1.5} />
-                      {f.accuracyMetric || "92.0"}%
+                      <Percent value={f.accuracyMetric ?? 92} />
                     </span>
                   </div>
                 </div>

@@ -18,13 +18,14 @@ import FilterDropdown from "../../components/ui/FilterDropdown";
 import Drawer from "../../components/ui/Drawer";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import { Money, Num, Units, Percent } from "../../components/ui/Display";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { MetricGridSkeleton } from "../../components/ui/LoadingSkeleton";
 import ProductTable from "../../components/product/ProductTable";
 import { getAllProducts, deleteProduct } from "../../services/productService";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber, getCategoryTone } from "../../design/tokens";
+import { getCategoryTone } from "../../design/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -130,12 +131,10 @@ const ProductList = () => {
 
   const selectedMarginPct =
     selectedProduct && Number(selectedProduct.unitPrice) > 0
-      ? (
-          ((Number(selectedProduct.unitPrice) - Number(selectedProduct.unitCost)) /
-            Number(selectedProduct.unitPrice)) *
-          100
-        ).toFixed(1)
-      : "0.0";
+      ? ((Number(selectedProduct.unitPrice) - Number(selectedProduct.unitCost)) /
+          Number(selectedProduct.unitPrice)) *
+        100
+      : 0;
 
   return (
     <div className="flex-1 pb-12">
@@ -173,27 +172,24 @@ const ProductList = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <MetricCard
               title="Total Products"
-              value={formatNumber(metrics.total)}
               numericValue={metrics.total}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Tracked portfolio SKUs"
               icon={Package}
               accent="blue"
             />
             <MetricCard
               title="Healthy Stock SKUs"
-              value={formatNumber(metrics.healthy)}
               numericValue={metrics.healthy}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Above safety & ROP buffers"
               icon={CheckCircle2}
               accent="emerald"
             />
             <MetricCard
               title="Product Categories"
-              value={formatNumber(metrics.categoryCount)}
               numericValue={metrics.categoryCount}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Active catalog groupings"
               icon={Layers}
               accent="violet"
@@ -201,9 +197,8 @@ const ProductList = () => {
             <MetricCard
               priority="primary"
               title="Catalog Cost Value"
-              value={formatCurrency(metrics.totalValuation)}
               numericValue={metrics.totalValuation}
-              formatter={(v) => formatCurrency(v)}
+              valueType="money"
               subtitle="Based on unit purchase cost"
               icon={IndianRupee}
               accent="cyan"
@@ -317,27 +312,31 @@ const ProductList = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 rounded-[12px] surface-raised">
                 <span className="micro-label block">Selling Price</span>
-                <span className="text-lg font-mono font-semibold text-[var(--text-primary)] tabular-nums mt-1 block">
-                  {formatCurrency(selectedProduct.unitPrice)}
-                </span>
+                <Money
+                  value={selectedProduct.unitPrice}
+                  className="text-lg font-semibold text-[var(--text-primary)] mt-1 block"
+                />
               </div>
               <div className="p-3.5 rounded-[12px] surface-raised">
                 <span className="micro-label block">Purchase Cost</span>
-                <span className="text-lg font-mono font-semibold text-[var(--text-secondary)] tabular-nums mt-1 block">
-                  {formatCurrency(selectedProduct.unitCost)}
-                </span>
+                <Money
+                  value={selectedProduct.unitCost}
+                  className="text-lg font-semibold text-[var(--text-secondary)] mt-1 block"
+                />
               </div>
               <div className="p-3.5 rounded-[12px] surface-raised">
                 <span className="micro-label block">Gross Margin</span>
-                <span className="text-lg font-mono font-semibold text-[var(--status-healthy)] tabular-nums mt-1 block">
-                  {selectedMarginPct}%
-                </span>
+                <Percent
+                  value={selectedMarginPct}
+                  className="text-lg font-semibold text-[var(--status-healthy)] mt-1 block"
+                />
               </div>
               <div className="p-3.5 rounded-[12px] surface-raised">
                 <span className="micro-label block">Current Stock</span>
-                <span className="text-lg font-mono font-semibold text-[var(--accent-ink)] tabular-nums mt-1 block">
-                  {selectedProduct.currentStock ?? 0} units
-                </span>
+                <Units
+                  value={selectedProduct.currentStock ?? 0}
+                  className="text-lg font-semibold text-[var(--accent-ink)] mt-1 block"
+                />
               </div>
             </div>
 
@@ -354,21 +353,20 @@ const ProductList = () => {
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Supplier Lead Time</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {selectedProduct.leadTimeDays} days
+                <span className="num text-[var(--text-primary)]">
+                  <Num value={selectedProduct.leadTimeDays} /> days
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Ordering / Setup Cost</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {formatCurrency(selectedProduct.orderCost)}
-                </span>
+                <Money value={selectedProduct.orderCost} className="text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Annual Holding Rate</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {(Number(selectedProduct.holdingCostRate || 0) * 100).toFixed(0)}%
-                </span>
+                <Percent
+                  value={Number(selectedProduct.holdingCostRate || 0) * 100}
+                  className="text-[var(--text-primary)]"
+                />
               </div>
             </div>
           </div>

@@ -16,6 +16,7 @@ import SearchInput from "../../components/ui/SearchInput";
 import FilterDropdown from "../../components/ui/FilterDropdown";
 import DateRangePicker from "../../components/ui/DateRangePicker";
 import Drawer from "../../components/ui/Drawer";
+import { Money, Num, Units, DateText } from "../../components/ui/Display";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { MetricGridSkeleton } from "../../components/ui/LoadingSkeleton";
 import ChartCard from "../../components/charts/ChartCard";
@@ -26,7 +27,11 @@ import {
 import SaleTable from "../../components/sale/SaleTable";
 import { getAllSales } from "../../services/saleService";
 import { useToast } from "../../context/ToastContext";
-import { formatCurrency, formatNumber, formatRelativeTime } from "../../design/tokens";
+import {
+  formatCsvDecimal,
+  formatInputDate,
+  formatRelativeTime,
+} from "../../lib/format";
 
 const PAGE_SIZE = 10;
 
@@ -71,8 +76,8 @@ const SalesList = () => {
     if (preset === "30D") start.setDate(end.getDate() - 30);
     else if (preset === "90D") start.setDate(end.getDate() - 90);
     else if (preset === "6M") start.setMonth(end.getMonth() - 6);
-    setStartDate(start.toISOString().split("T")[0]);
-    setEndDate(end.toISOString().split("T")[0]);
+    setStartDate(formatInputDate(start));
+    setEndDate(formatInputDate(end));
   };
 
   const productOptions = useMemo(() => {
@@ -182,7 +187,7 @@ const SalesList = () => {
         s.saleDate,
         `"${itemsStr.replace(/"/g, '""')}"`,
         units,
-        Number(s.totalAmount || 0).toFixed(2),
+        formatCsvDecimal(s.totalAmount),
         s.createdByUsername || "System",
         `"${(s.notes || "").replace(/"/g, '""')}"`,
       ].join(",");
@@ -193,7 +198,7 @@ const SalesList = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `demandopt-sales-${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `demandopt-sales-${formatInputDate(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     success("Sales records exported to CSV.");
@@ -249,28 +254,25 @@ const SalesList = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <MetricCard
               title="Total Transactions"
-              value={formatNumber(metrics.totalTransactions)}
               numericValue={metrics.totalTransactions}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Filtered order count"
               icon={Receipt}
               accent="sky"
             />
             <MetricCard
               title="Units Sold"
-              value={formatNumber(metrics.unitsSold)}
               numericValue={metrics.unitsSold}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Cumulative demand volume"
               icon={Package}
-              accent="emerald"
+              accent="violet"
             />
             <MetricCard
               priority="primary"
               title="Gross Revenue"
-              value={formatCurrency(metrics.grossRevenue)}
               numericValue={metrics.grossRevenue}
-              formatter={(v) => formatCurrency(v)}
+              valueType="money"
               subtitle="Transaction order total"
               icon={IndianRupee}
               accent="cyan"
@@ -278,12 +280,11 @@ const SalesList = () => {
             />
             <MetricCard
               title="Average Order Value"
-              value={formatCurrency(metrics.avgOrderValue)}
               numericValue={metrics.avgOrderValue}
-              formatter={(v) => formatCurrency(v)}
+              valueType="money"
               subtitle="Revenue per transaction"
               icon={TrendingUp}
-              accent="violet"
+              accent="cyan"
             />
           </div>
         )}
@@ -324,8 +325,8 @@ const SalesList = () => {
                   mode="area"
                   dataKey={trendMetric}
                   xKey="date"
-                  accentHex="#38BDF8"
-                  secondaryHex="#8B7CFF"
+                  accentHex={trendMetric === "revenue" ? "var(--accent-ink)" : "var(--secondary)"}
+                  secondaryHex="var(--secondary)"
                   seriesLabel={trendMetric === "revenue" ? "Revenue" : "Units Sold"}
                   isCurrency={trendMetric === "revenue"}
                 />
@@ -340,7 +341,7 @@ const SalesList = () => {
             >
               <HorizontalBarComparison
                 data={topProductsData}
-                barColor="#38BDF8"
+                barColor="var(--accent-ink)"
                 seriesLabel="Product Revenue"
               />
             </ChartCard>
@@ -413,28 +414,41 @@ const SalesList = () => {
         isOpen={!!selectedSale}
         onClose={() => setSelectedSale(null)}
         title={selectedSale?.saleCode || "Transaction Details"}
-        subtitle={`${selectedSale?.saleDate || ""} (${formatRelativeTime(
-          selectedSale?.saleDate
-        )}) · ${selectedSale?.createdByUsername || "System"}`}
+        subtitle={`${
+          selectedSale?.saleDate ? formatRelativeTime(selectedSale.saleDate) : ""
+        } · ${selectedSale?.createdByUsername || "System"}`}
       >
         {selectedSale && (
           <div className="space-y-5">
             <div className="p-4 rounded-[12px] surface-raised flex items-center justify-between">
               <div>
                 <span className="micro-label block">Order Grand Total</span>
-                <span className="font-display text-3xl text-[var(--status-overstock)] tabular-nums mt-1 block">
-                  {formatCurrency(selectedSale.totalAmount)}
-                </span>
+                <Money
+                  value={selectedSale.totalAmount}
+                  className="num-kpi text-[var(--accent-ink)] mt-1 block"
+                />
               </div>
               <div className="text-right">
                 <span className="micro-label block">Total Units</span>
-                <span className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-1 block">
-                  {selectedSale.items?.reduce(
-                    (acc, it) => acc + Number(it.quantity || 0),
-                    0
-                  ) || 0}
-                </span>
+                <Num
+                  value={
+                    selectedSale.items?.reduce(
+                      (acc, it) => acc + Number(it.quantity || 0),
+                      0
+                    ) || 0
+                  }
+                  className="num-kpi text-[var(--text-primary)] mt-1 block"
+                />
               </div>
+            </div>
+
+            <div className="p-3.5 rounded-[12px] surface-raised flex items-center justify-between text-xs">
+              <span className="text-[var(--text-secondary)]">Transaction Date</span>
+              <DateText
+                value={selectedSale.saleDate}
+                mode="date"
+                className="font-medium text-[var(--text-primary)]"
+              />
             </div>
 
             {selectedSale.notes && (
@@ -446,7 +460,7 @@ const SalesList = () => {
 
             <div className="space-y-2">
               <h4 className="micro-label">
-                Line Items ({selectedSale.items?.length || 0})
+                Line Items (<Num value={selectedSale.items?.length || 0} />)
               </h4>
               <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)]">
                 {selectedSale.items?.map((it, idx) => (
@@ -458,15 +472,18 @@ const SalesList = () => {
                       <p className="font-medium text-[var(--text-primary)] truncate">
                         {it.productName}
                       </p>
-                      <p className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
-                        {it.productSku} · {it.quantity} × {formatCurrency(it.unitPrice)}
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono">{it.productSku}</span>
+                        <span>·</span>
+                        <span className="num">
+                          <Num value={it.quantity} /> × <Money value={it.unitPrice} />
+                        </span>
                       </p>
                     </div>
-                    <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
-                      {formatCurrency(
-                        it.subtotal || Number(it.unitPrice) * Number(it.quantity)
-                      )}
-                    </span>
+                    <Money
+                      value={it.subtotal || Number(it.unitPrice) * Number(it.quantity)}
+                      className="num-table font-semibold text-[var(--text-primary)] shrink-0"
+                    />
                   </div>
                 ))}
               </div>

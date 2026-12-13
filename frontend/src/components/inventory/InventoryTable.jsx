@@ -3,8 +3,9 @@ import { PlusCircle, Eye, Boxes } from "lucide-react";
 import DataTable from "../ui/DataTable";
 import StatusBadge from "../ui/StatusBadge";
 import { IconButton } from "../ui/Button";
+import { Money, Num } from "../ui/Display";
 import Pagination from "../common/Pagination";
-import { formatCurrency } from "../../design/tokens";
+import { THIN_SPACE } from "../../lib/format";
 
 const InventoryTable = ({
   inventory = [],
@@ -66,9 +67,10 @@ const InventoryTable = ({
 
         return (
           <div className="inline-flex flex-col items-end gap-1 min-w-[78px]">
-            <span className="font-mono font-semibold text-sm text-[var(--text-primary)] tabular-nums">
-              {inv.currentStock}
-            </span>
+            <Num
+              value={inv.currentStock}
+              className="num-table font-semibold text-[var(--text-primary)]"
+            />
             <div className="w-16 h-1 rounded-full bg-[var(--bg-overlay)] overflow-hidden">
               <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${barColor}`} />
             </div>
@@ -83,9 +85,7 @@ const InventoryTable = ({
       sortable: true,
       sortValue: (inv) => Number(inv.safetyStock || 0),
       render: (inv) => (
-        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-          {inv.safetyStock}
-        </span>
+        <Num value={inv.safetyStock} className="num-table text-[var(--text-secondary)]" />
       ),
     },
     {
@@ -95,9 +95,7 @@ const InventoryTable = ({
       sortable: true,
       sortValue: (inv) => Number(inv.reorderPoint || 0),
       render: (inv) => (
-        <span className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-          {inv.reorderPoint}
-        </span>
+        <Num value={inv.reorderPoint} className="num-table font-semibold text-[var(--text-primary)]" />
       ),
     },
     {
@@ -107,9 +105,16 @@ const InventoryTable = ({
       sortable: true,
       sortValue: (inv) => Number(inv.optimalStockLevel || 0),
       render: (inv) => (
-        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-          {inv.optimalStockLevel}
-          {inv.maxStockLevel ? ` / ${inv.maxStockLevel}` : ""}
+        <span className="num-table text-[var(--text-secondary)] whitespace-nowrap">
+          <Num value={inv.optimalStockLevel} />
+          {inv.maxStockLevel != null && (
+            <>
+              <span className="text-[var(--text-muted)]">
+                {THIN_SPACE}/{THIN_SPACE}
+              </span>
+              <Num value={inv.maxStockLevel} />
+            </>
+          )}
         </span>
       ),
     },
@@ -120,9 +125,10 @@ const InventoryTable = ({
       sortable: true,
       sortValue: (inv) => Number(inv.totalInventoryValue || 0),
       render: (inv) => (
-        <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-          {formatCurrency(inv.totalInventoryValue)}
-        </span>
+        <Money
+          value={inv.totalInventoryValue}
+          className="num-table font-medium text-[var(--text-primary)]"
+        />
       ),
     },
     {

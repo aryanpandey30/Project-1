@@ -17,6 +17,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import MetricCard from "../../components/ui/MetricCard";
 import InsightCard from "../../components/ui/InsightCard";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import { Units } from "../../components/ui/Display";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import ForecastChart from "../../components/forecast/ForecastChart";
 import ForecastTable from "../../components/forecast/ForecastTable";
@@ -31,6 +32,12 @@ import {
 } from "../../services/forecastService";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import {
+  formatUnits,
+  formatPercent,
+  formatRange,
+  formatInt,
+} from "../../lib/format";
 
 const PAGE_SIZE = 8;
 
@@ -149,8 +156,8 @@ const ForecastView = () => {
       list.push({
         category: "Demand Momentum",
         title: "Upward Demand Trajectory Detected",
-        description: `Recent historical sales velocity increased by +${growth}% compared to the earlier half of the observation window.`,
-        metric: `+${growth}% trend`,
+        description: `Recent historical sales velocity increased by ${formatPercent(growth, { signed: true })} compared to the earlier half of the observation window.`,
+        metric: `${formatPercent(growth, { signed: true })} trend`,
         tone: "emerald",
         icon: TrendingUp,
       });
@@ -158,8 +165,8 @@ const ForecastView = () => {
       list.push({
         category: "Demand Momentum",
         title: "Softening Demand Pattern",
-        description: `Historical order velocity shifted by ${growth}% versus the prior baseline window. Monitor safety stock caps to prevent overstocking.`,
-        metric: `${growth}% trend`,
+        description: `Historical order velocity shifted by ${formatPercent(growth, { signed: true })} versus the prior baseline window. Monitor safety stock caps to prevent overstocking.`,
+        metric: `${formatPercent(growth, { signed: true })} trend`,
         tone: "amber",
         icon: TrendingDown,
       });
@@ -167,10 +174,10 @@ const ForecastView = () => {
       list.push({
         category: "Demand Momentum",
         title: "Stable Baseline Consumption",
-        description: `Demand remains steady (${growth >= 0 ? "+" : ""}${growth}% variance) across ${
+        description: `Demand remains steady (${formatPercent(growth, { signed: true })} variance) across ${formatInt(
           activeForecast.historicalDataPoints || 0
-        } observed historical intervals.`,
-        metric: `${growth >= 0 ? "+" : ""}${growth}% variance`,
+        )} observed historical intervals.`,
+        metric: `${formatPercent(growth, { signed: true })} variance`,
         tone: "cyan",
         icon: Activity,
       });
@@ -184,8 +191,8 @@ const ForecastView = () => {
         list.push({
           category: "Stockout Risk",
           title: "Projected Demand Exceeds On-Hand Stock",
-          description: `Current stock (${currentStock} units) is ${deficit} units below the predicted ${activeForecast.targetPeriod?.toLowerCase()} requirement (${predicted} units).`,
-          metric: `-${deficit} unit gap`,
+          description: `Current stock (${formatUnits(currentStock)}) is ${formatUnits(deficit)} below the predicted ${activeForecast.targetPeriod?.toLowerCase()} requirement (${formatUnits(predicted)}).`,
+          metric: `${formatUnits(-deficit, { signed: true })} gap`,
           tone: "rose",
           icon: ShieldAlert,
         });
@@ -193,10 +200,10 @@ const ForecastView = () => {
         list.push({
           category: "Inventory Coverage",
           title: "Sufficient Stock for Forecast Horizon",
-          description: `Current stock (${currentStock} units) covers the predicted ${activeForecast.targetPeriod?.toLowerCase()} demand of ${predicted} units with ${Math.abs(
+          description: `Current stock (${formatUnits(currentStock)}) covers the predicted ${activeForecast.targetPeriod?.toLowerCase()} demand of ${formatUnits(predicted)} with ${formatUnits(Math.abs(
             deficit
-          )} units remaining.`,
-          metric: `+${Math.abs(deficit)} buffer`,
+          ))} remaining.`,
+          metric: `${formatUnits(Math.abs(deficit), { signed: true })} buffer`,
           tone: "emerald",
           icon: CheckCircle2,
         });
@@ -207,9 +214,9 @@ const ForecastView = () => {
       category: "Model Telemetry",
       title: `${activeForecast.algorithmUsed} Calibration`,
       description: eventSurgeActive
-        ? `Seasonal surge multiplier (Sₜ = 1.40) applied for "${eventName}" on top of ${activeForecast.historicalDataPoints} data points.`
-        : `Computed from ${activeForecast.historicalDataPoints} historical data points with a 95% confidence band of ${activeForecast.confidenceLower}–${activeForecast.confidenceUpper} units.`,
-      metric: `${activeForecast.accuracyMetric}% accuracy`,
+        ? `Seasonal surge multiplier (Sₜ = 1.40) applied for "${eventName}" on top of ${formatInt(activeForecast.historicalDataPoints)} data points.`
+        : `Computed from ${formatInt(activeForecast.historicalDataPoints)} historical data points with a 95% confidence band of ${formatRange(activeForecast.confidenceLower, activeForecast.confidenceUpper, "units")}.`,
+      metric: `${formatPercent(activeForecast.accuracyMetric)} accuracy`,
       tone: eventSurgeActive ? "amber" : "violet",
       icon: eventSurgeActive ? Flame : BrainCircuit,
     });
@@ -283,8 +290,9 @@ const ForecastView = () => {
               </p>
             </div>
             {currentSelectedProduct && (
-              <span className="text-xs font-mono px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)] self-start">
-                On-hand: {currentSelectedProduct.currentStock} units
+              <span className="num-caption px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent-border)] self-start inline-flex items-center gap-1.5">
+                <span>On-hand:</span>
+                <Units value={currentSelectedProduct.currentStock} className="font-semibold" />
               </span>
             )}
           </div>
@@ -429,7 +437,7 @@ const ForecastView = () => {
         {/* Active Forecast Metrics */}
         {activeForecast && (
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
@@ -437,30 +445,32 @@ const ForecastView = () => {
             <MetricCard
               priority="primary"
               title="Predicted Demand"
-              value={`${activeForecast.predictedDemand} units`}
+              numericValue={activeForecast.predictedDemand}
+              valueType="units"
               subtitle={`Target horizon: ${activeForecast.targetPeriod?.toLowerCase()}`}
               icon={BrainCircuit}
               accent="cyan"
             />
             <MetricCard
               title="95% Confidence Band"
-              value={`${activeForecast.confidenceLower} – ${activeForecast.confidenceUpper}`}
+              value={formatRange(activeForecast.confidenceLower, activeForecast.confidenceUpper, "units")}
               subtitle="Lower & upper demand bounds"
               icon={Activity}
               accent="violet"
             />
             <MetricCard
               title="Model Accuracy"
-              value={`${activeForecast.accuracyMetric}%`}
-              subtitle={`${activeForecast.historicalDataPoints || 0} historical points`}
+              numericValue={activeForecast.accuracyMetric}
+              valueType="percent"
+              subtitle={`${formatInt(activeForecast.historicalDataPoints || 0)} historical points`}
               icon={CheckCircle2}
               accent="emerald"
             />
             <MetricCard
               title="Projected Momentum"
-              value={`${activeForecast.growthTrendPercentage >= 0 ? "+" : ""}${
-                activeForecast.growthTrendPercentage
-              }%`}
+              numericValue={activeForecast.growthTrendPercentage}
+              valueType="percent"
+              signed
               subtitle="Period-over-period shift"
               icon={TrendingUp}
               accent={activeForecast.growthTrendPercentage >= 0 ? "cyan" : "amber"}
@@ -519,7 +529,7 @@ const ForecastView = () => {
                 >
                   <HorizontalBarComparison
                     data={comparisonData}
-                    barColor="#C6F432"
+                    barColor="var(--secondary)"
                     seriesLabel="Predicted Demand"
                     isCurrency={false}
                   />

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import { Money, Num, Units, Percent, Delta } from "./Display";
 
 export const MetricTrend = ({ value, suffix = "%", label }) => {
   if (value === undefined || value === null || Number.isNaN(Number(value))) return null;
@@ -11,7 +12,7 @@ export const MetricTrend = ({ value, suffix = "%", label }) => {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs font-mono font-medium tabular-nums ${
+      className={`inline-flex items-center gap-1 text-xs font-medium num ${
         isPositive
           ? "text-[var(--status-healthy)]"
           : isNegative
@@ -26,11 +27,7 @@ export const MetricTrend = ({ value, suffix = "%", label }) => {
       ) : (
         <Minus size={12} strokeWidth={1.75} />
       )}
-      <span>
-        {isPositive ? "+" : ""}
-        {num.toFixed(1)}
-        {suffix}
-      </span>
+      <Delta value={num} suffix={suffix} />
       {label && (
         <span className="font-sans text-[var(--text-muted)] font-normal ml-0.5">
           {label}
@@ -41,23 +38,49 @@ export const MetricTrend = ({ value, suffix = "%", label }) => {
 };
 
 /**
- * Animated count-up on first view (900ms ease-out), rendering ₹ smaller & raised.
+ * Hardened count-up hook:
+ * - Animates raw number (0 -> target) on 900ms ease-out
+ * - Does NOT re-animate if target is unchanged on re-render
+ * - Final frame equals exact target
+ * - Skips animation under prefers-reduced-motion
  */
-const FormattedMetricValue = ({ displayValue, numericValue, formatter }) => {
-  const [current, setCurrent] = useState(() =>
-    numericValue !== undefined && numericValue !== null ? 0 : null
-  );
+function useCountUp(numericValue, enabled = true) {
+  const hasNumeric =
+    enabled &&
+    numericValue !== undefined &&
+    numericValue !== null &&
+    Number.isFinite(Number(numericValue));
+
+  const target = hasNumeric ? Number(numericValue) : null;
+  const prevTargetRef = useRef(null);
+  const [displayNum, setDisplayNum] = useState(() => {
+    if (!hasNumeric) return null;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    return prefersReduced ? target : 0;
+  });
 
   useEffect(() => {
-    if (numericValue === undefined || numericValue === null || Number.isNaN(Number(numericValue))) {
-      return;
-    }
-    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const target = Number(numericValue);
+    if (!hasNumeric) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
     if (prefersReduced) {
-      setCurrent(target);
+      prevTargetRef.current = target;
+      setDisplayNum(target);
       return;
     }
+
+    // Do not re-animate when value is unchanged across re-renders
+    if (prevTargetRef.current === target) {
+      return;
+    }
+
+    const from = prevTargetRef.current === null ? 0 : prevTargetRef.current;
+    prevTargetRef.current = target;
 
     const duration = 900;
     const start = performance.now();
@@ -66,50 +89,37 @@ const FormattedMetricValue = ({ displayValue, numericValue, formatter }) => {
     const tick = (now) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setCurrent(target * eased);
+      setDisplayNum(from + (target - from) * eased);
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
-        setCurrent(target);
+        setDisplayNum(target);
       }
     };
+
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [numericValue]);
+  }, [hasNumeric, target]);
 
-  const rawText =
-    numericValue !== undefined && formatter && current !== null
-      ? formatter(current)
-      : displayValue;
-
-  if (typeof rawText === "string" && rawText.startsWith("₹")) {
-    return (
-      <>
-        <span className="text-[0.55em] font-sans font-medium align-top mr-1 text-[var(--text-secondary)] relative top-[0.2em]">
-          ₹
-        </span>
-        <span>{rawText.slice(1)}</span>
-      </>
-    );
-  }
-
-  return <>{rawText}</>;
-};
+  return displayNum;
+}
 
 const ACCENT_HEX = {
   violet: "#8B7CFF",
-  cyan: "#C6F432",
-  emerald: "#34D399",
-  amber: "#FFB347",
-  rose: "#FF6B7A",
-  blue: "#38BDF8",
-  sky: "#38BDF8",
+  cyan: "var(--accent-ink)",
+  emerald: "var(--status-healthy)",
+  amber: "var(--status-low)",
+  rose: "var(--status-critical)",
+  blue: "var(--status-overstock)",
+  sky: "var(--status-overstock)",
 };
 
 const MetricCard = ({
   title,
   value,
   numericValue,
+  valueType = "text",
+  signed = false,
   formatter,
   subtitle,
   icon: Icon,
@@ -124,6 +134,9 @@ const MetricCard = ({
   const isPrimary = priority === "primary";
   const cardRef = useRef(null);
   const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+
+  const animatedNum = useCountUp(numericValue, numericValue !== undefined);
+  const effectiveNum = animatedNum !== null ? animatedNum : numericValue;
 
   const chartData = Array.isArray(sparklineData)
     ? sparklineData.map((v, i) => (typeof v === "object" ? v : { i, v: Number(v || 0) }))
@@ -140,6 +153,25 @@ const MetricCard = ({
   };
 
   const sparkId = `spark-${String(title || "m").replace(/[^a-zA-Z0-9]/g, "")}`;
+
+  const renderMetricValue = () => {
+    if (valueType === "money") {
+      return <Money value={effectiveNum} />;
+    }
+    if (valueType === "int") {
+      return <Num value={effectiveNum} />;
+    }
+    if (valueType === "units") {
+      return <Units value={effectiveNum} signed={signed} />;
+    }
+    if (valueType === "percent") {
+      return <Percent value={effectiveNum} signed={signed} />;
+    }
+    if (effectiveNum !== undefined && effectiveNum !== null && formatter) {
+      return formatter(effectiveNum);
+    }
+    return value;
+  };
 
   return (
     <motion.div
@@ -159,15 +191,15 @@ const MetricCard = ({
         className="pointer-events-none absolute inset-0 transition-opacity duration-200"
         style={{
           opacity: spot.active ? 1 : 0,
-          background: `radial-gradient(240px circle at ${spot.x}% ${spot.y}%, rgba(198, 244, 50, 0.075), transparent 70%)`,
+          background: `radial-gradient(240px circle at ${spot.x}% ${spot.y}%, var(--accent-soft), transparent 70%)`,
         }}
       />
 
-      {/* Luminous accent aura behind hero KPI number */}
+      {/* Luminous accent aura behind hero KPI number (contained below header) */}
       {isPrimary && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -left-8 w-44 h-44 rounded-full blur-2xl opacity-18"
+          className="pointer-events-none absolute top-6 -left-6 w-40 h-32 rounded-full blur-2xl opacity-15"
           style={{ backgroundColor: strokeHex }}
         />
       )}
@@ -187,27 +219,23 @@ const MetricCard = ({
             <p className="micro-label truncate">{title}</p>
           </div>
           {isPrimary && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--accent-ink)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-              LIVE
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.06em] uppercase text-[var(--accent-ink)] shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-ink)] animate-pulse" />
+              Live
             </span>
           )}
         </div>
 
-        {/* Big Numeral */}
+        {/* Big Numeral — unified UI sans, lining-nums tabular-nums, width reserved */}
         <div className="mt-3 flex items-baseline gap-2.5 flex-wrap">
           <h3
-            className={`tabular-nums tracking-tight text-[var(--text-primary)] ${
+            className={`num text-[var(--text-primary)] min-w-[3ch] ${
               isPrimary
-                ? "font-display text-3xl sm:text-[34px] leading-none"
-                : "font-semibold text-2xl leading-tight"
+                ? "text-[34px] sm:text-[40px] leading-[44px] tracking-[-0.02em] font-semibold"
+                : "text-[28px] sm:text-[32px] leading-[36px] tracking-[-0.02em] font-semibold"
             }`}
           >
-            <FormattedMetricValue
-              displayValue={value}
-              numericValue={numericValue}
-              formatter={formatter}
-            />
+            {renderMetricValue()}
           </h3>
           {trend !== undefined && <MetricTrend value={trend} label={trendLabel} />}
         </div>
@@ -215,7 +243,7 @@ const MetricCard = ({
         {/* Subtitle + Live Sparkline with pulsing end-dot */}
         <div className="mt-3.5 flex items-end justify-between gap-3">
           {subtitle ? (
-            <p className="text-xs text-[var(--text-muted)] leading-snug truncate">
+            <p className="text-xs text-[var(--text-secondary)] leading-snug truncate">
               {subtitle}
             </p>
           ) : (
@@ -228,7 +256,7 @@ const MetricCard = ({
                 <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 2, left: 2 }}>
                   <defs>
                     <linearGradient id={sparkId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={strokeHex} stopOpacity={0.34} />
+                      <stop offset="0%" stopColor={strokeHex} stopOpacity={0.3} />
                       <stop offset="100%" stopColor={strokeHex} stopOpacity={0} />
                     </linearGradient>
                   </defs>
@@ -244,19 +272,8 @@ const MetricCard = ({
                       if (index !== chartData.length - 1 || !cx || !cy) return null;
                       return (
                         <g key={`end-${index}`}>
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={5}
-                            fill={strokeHex}
-                            opacity={0.28}
-                          />
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={2.5}
-                            fill={strokeHex}
-                          />
+                          <circle cx={cx} cy={cy} r={5} fill={strokeHex} opacity={0.25} />
+                          <circle cx={cx} cy={cy} r={2.5} fill={strokeHex} />
                         </g>
                       );
                     }}

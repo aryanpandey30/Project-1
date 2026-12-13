@@ -25,7 +25,7 @@ const PageHeader = ({
           )}
           <span className="micro-label">DemandOpt Observatory</span>
           {badge && (
-            <span className="text-[11px] font-mono text-[var(--text-secondary)] px-2 py-0.5 rounded-[6px] bg-[var(--bg-raised)] border border-[var(--border-subtle)]">
+            <span className="text-[11px] num text-[var(--text-secondary)] px-2 py-0.5 rounded-[6px] bg-[var(--bg-raised)] border border-[var(--border-subtle)]">
               {badge}
             </span>
           )}

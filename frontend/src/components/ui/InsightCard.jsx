@@ -75,7 +75,7 @@ const InsightCard = ({
       {(metric || action) && (
         <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]">
           {metric ? (
-            <span className="text-xs font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+            <span className="text-xs num font-semibold text-[var(--text-primary)]">
               {metric}
             </span>
           ) : (

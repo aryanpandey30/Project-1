@@ -19,10 +19,11 @@ import Modal from "../ui/Modal";
 import StatusBadge from "../ui/StatusBadge";
 import EmptyState from "../ui/EmptyState";
 import { PrimaryButton, SecondaryButton } from "../ui/Button";
+import { Money, Num, Units } from "../ui/Display";
 import { useToast } from "../../context/ToastContext";
 import { getLowStockAlerts } from "../../services/inventoryService";
 import { getRecommendationsByStatus } from "../../services/reorderService";
-import { formatCurrency } from "../../design/tokens";
+import { formatDate, formatMoney, formatUnits } from "../../lib/format";
 
 const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
   const { success, info } = useToast();
@@ -81,11 +82,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
       return;
     }
 
-    const currentDate = new Date().toLocaleDateString("en-IN", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const currentDate = formatDate(new Date());
 
     const rowsHtml =
       alerts.length > 0
@@ -95,9 +92,9 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
             <tr>
               <td><strong>${al.productSku}</strong></td>
               <td>${al.productName}</td>
-              <td style="color: ${al.currentStock === 0 ? "#d9384d" : "#c97a00"}; font-weight: bold;">${al.currentStock} units</td>
-              <td>${al.safetyStock} units</td>
-              <td>${al.reorderPoint} units</td>
+              <td style="color: ${al.currentStock === 0 ? "#d9384d" : "#c97a00"}; font-weight: bold;">${formatUnits(al.currentStock)}</td>
+              <td>${formatUnits(al.safetyStock)}</td>
+              <td>${formatUnits(al.reorderPoint)}</td>
               <td><span class="badge">${al.status?.replace("_", " ")}</span></td>
             </tr>`
             )
@@ -134,7 +131,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
           <div class="kpi-grid">
             <div class="kpi-card"><h4>Active Stock Alerts</h4><p style="color: #d9384d;">${alerts.length} SKUs</p></div>
             <div class="kpi-card"><h4>Pending Replenishments</h4><p style="color: #c97a00;">${pendingReorders.length} Orders</p></div>
-            <div class="kpi-card"><h4>Est. Reorder Spend</h4><p>₹${pendingReorders.reduce((s, r) => s + Number(r.estimatedCost || 0), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p></div>
+            <div class="kpi-card"><h4>Est. Reorder Spend</h4><p>${formatMoney(pendingReorders.reduce((s, r) => s + Number(r.estimatedCost || 0), 0))}</p></div>
           </div>
           <h3 style="font-size: 15px; margin-top: 24px; color: #0f172a;">Stock Alerts &amp; Safety Stock Breaches</h3>
           <table>
@@ -243,9 +240,11 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                             {al.productName}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                          On-hand: <strong className="text-[var(--text-primary)]">{al.currentStock}</strong> ·
-                          Safety: {al.safetyStock} · ROP: {al.reorderPoint}
+                        <p className="text-xs text-[var(--text-secondary)] num">
+                          On-hand:{" "}
+                          <Num value={al.currentStock} className="font-semibold text-[var(--text-primary)]" />
+                          {" · "}Safety: <Num value={al.safetyStock} />
+                          {" · "}ROP: <Num value={al.reorderPoint} />
                         </p>
                       </div>
                       <StatusBadge status={al.status} size="sm" />
@@ -306,12 +305,12 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                           {rec.reason}
                         </p>
                       </div>
-                      <div className="text-right shrink-0 tabular-nums">
-                        <p className="text-xs font-mono font-semibold text-[var(--accent-ink)]">
-                          +{rec.recommendedQuantity} units
+                      <div className="text-right shrink-0 num">
+                        <p className="text-xs font-semibold text-[var(--accent-ink)]">
+                          <Units value={rec.recommendedQuantity} signed />
                         </p>
-                        <p className="text-[11px] font-mono text-[var(--text-muted)]">
-                          {formatCurrency(rec.estimatedCost)}
+                        <p className="num-caption text-[var(--text-muted)]">
+                          <Money value={rec.estimatedCost} />
                         </p>
                       </div>
                     </div>

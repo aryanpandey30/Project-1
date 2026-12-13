@@ -15,24 +15,31 @@ import {
   Cell,
 } from "recharts";
 import ChartTooltip from "./ChartTooltip";
+import { CHART_THEME } from "../../design/tokens";
 import {
-  CHART_THEME,
-  formatCompactCurrency,
-  formatCurrency,
+  formatMoney,
+  formatInt,
+  formatUnits,
+  formatPercent,
+  formatDate,
+  formatDateShort,
+  formatMonth,
   sortChronologicalMonths,
-} from "../../design/tokens";
+  computeNiceAxis,
+} from "../../lib/format";
+import { Num, Percent } from "../ui/Display";
 
 /**
- * Bespoke Area / Bar trend chart with chronological sorting, period-over-period delta,
- * pulsing latest endpoint, dashed 4% gridlines, and zero axis lines.
+ * Bespoke Area / Bar trend chart with chronological sorting, nice round axis ticks,
+ * period-over-period delta, pulsing latest endpoint, dashed 5% gridlines, and zero axis lines.
  */
 export const RevenueTrendChart = ({
   data = [],
   mode = "area",
   dataKey = "revenue",
   xKey = "month",
-  accentHex = "#C6F432",
-  secondaryHex = "#8B7CFF",
+  accentHex = "var(--chart-revenue, #C6F432)",
+  secondaryHex = "var(--chart-secondary, #8B7CFF)",
   seriesLabel = "Revenue",
   isCurrency = true,
 }) => {
@@ -50,15 +57,29 @@ export const RevenueTrendChart = ({
     });
   }, [data, dataKey, xKey]);
 
-  const formatY = (v) => (isCurrency ? formatCompactCurrency(v) : v);
-  const formatTip = (v) => (isCurrency ? formatCurrency(v) : `${v} units`);
+  const yAxisConfig = useMemo(() => {
+    const maxVal = enrichedData.reduce(
+      (max, d) => Math.max(max, Number(d[dataKey] || 0)),
+      0
+    );
+    return computeNiceAxis(maxVal, 4);
+  }, [enrichedData, dataKey]);
+
+  const formatY = (v) =>
+    isCurrency ? formatMoney(v, { compact: true }) : formatInt(v);
+  const formatTip = (v) =>
+    isCurrency ? formatMoney(v, { compact: false }) : formatUnits(v);
+  const formatXAxis = (val) =>
+    xKey === "month" ? formatMonth(val) : formatDateShort(val);
+  const formatTipLabel = (val) =>
+    xKey === "month" ? formatMonth(val) : formatDate(val);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
       {mode === "bar" ? (
         <BarChart
           data={enrichedData}
-          margin={{ top: 14, right: 10, left: -12, bottom: 0 }}
+          margin={{ top: 14, right: 10, left: -8, bottom: 0 }}
           onMouseMove={(state) => {
             if (state?.activeTooltipIndex !== undefined) {
               setHoveredIdx(state.activeTooltipIndex);
@@ -79,12 +100,15 @@ export const RevenueTrendChart = ({
           />
           <XAxis
             dataKey={xKey}
-            tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
+            tickFormatter={formatXAxis}
+            tick={{ fill: CHART_THEME.tickFill, fontSize: 11, fontFamily: "var(--font-sans)" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
+            domain={yAxisConfig.domain}
+            ticks={yAxisConfig.ticks}
+            tick={{ fill: CHART_THEME.tickFill, fontSize: 11, fontFamily: "var(--font-sans)" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={formatY}
@@ -94,6 +118,7 @@ export const RevenueTrendChart = ({
             content={
               <ChartTooltip
                 showDelta
+                labelFormatter={formatTipLabel}
                 valueFormatter={(val) => formatTip(val)}
               />
             }
@@ -117,16 +142,15 @@ export const RevenueTrendChart = ({
       ) : (
         <AreaChart
           data={enrichedData}
-          margin={{ top: 14, right: 12, left: -12, bottom: 0 }}
+          margin={{ top: 14, right: 12, left: -8, bottom: 0 }}
         >
           <defs>
             <linearGradient id={`areaGrad-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={accentHex} stopOpacity={0.32} />
-              <stop offset="55%" stopColor={secondaryHex} stopOpacity={0.1} />
-              <stop offset="100%" stopColor={secondaryHex} stopOpacity={0} />
+              <stop offset="0%" stopColor={accentHex} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={accentHex} stopOpacity={0} />
             </linearGradient>
             <filter id={`lineGlow-${dataKey}`} x="-10%" y="-20%" width="120%" height="140%">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feGaussianBlur stdDeviation="2" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -140,12 +164,15 @@ export const RevenueTrendChart = ({
           />
           <XAxis
             dataKey={xKey}
-            tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
+            tickFormatter={formatXAxis}
+            tick={{ fill: CHART_THEME.tickFill, fontSize: 11, fontFamily: "var(--font-sans)" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
+            domain={yAxisConfig.domain}
+            ticks={yAxisConfig.ticks}
+            tick={{ fill: CHART_THEME.tickFill, fontSize: 11, fontFamily: "var(--font-sans)" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={formatY}
@@ -155,6 +182,7 @@ export const RevenueTrendChart = ({
             content={
               <ChartTooltip
                 showDelta
+                labelFormatter={formatTipLabel}
                 valueFormatter={(val) => formatTip(val)}
               />
             }
@@ -212,20 +240,20 @@ export const RevenueTrendChart = ({
 };
 
 /**
- * Thinner Donut Chart with rounded caps, segment gaps, count-up center total,
+ * Thinner Donut Chart with rounded caps, segment gaps, lining-tabular count-up center total,
  * and bidirectional legend hover highlighting.
  */
 export const HealthDonutChart = ({
   data = [],
   centerLabel = "Total SKUs",
   centerValue,
-  unitLabel = "items",
+  unitLabel = "SKUs",
   activeSegment = null,
   onHoverSegment,
 }) => {
   const total =
     centerValue !== undefined
-      ? centerValue
+      ? Number(centerValue || 0)
       : data.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
   const [displayTotal, setDisplayTotal] = useState(0);
@@ -243,6 +271,7 @@ export const HealthDonutChart = ({
       const p = Math.min(1, (now - start) / 800);
       setDisplayTotal(Math.round(target * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(step);
+      else setDisplayTotal(target);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
@@ -281,9 +310,8 @@ export const HealthDonutChart = ({
             content={
               <ChartTooltip
                 valueFormatter={(val) => {
-                  const pct =
-                    total > 0 ? ((Number(val) / total) * 100).toFixed(1) : "0.0";
-                  return `${val} ${unitLabel} (${pct}%)`;
+                  const pct = total > 0 ? (Number(val) / total) * 100 : 0;
+                  return `${formatInt(val)} ${unitLabel} (${formatPercent(pct)})`;
                 }}
               />
             }
@@ -293,16 +321,17 @@ export const HealthDonutChart = ({
 
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
         <span className="micro-label">{centerLabel}</span>
-        <span className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-0.5 leading-none">
-          {displayTotal}
-        </span>
+        <Num
+          value={displayTotal}
+          className="num-kpi text-[var(--text-primary)] mt-0.5"
+        />
       </div>
     </div>
   );
 };
 
 /**
- * Segmented Stock Health Bar with gaps, animated fill, and interactive hover tooltip.
+ * Segmented Stock Health Bar with gaps, animated fill, and consistent 1-decimal percentages.
  */
 export const HorizontalDistributionBar = ({ segments = [] }) => {
   const [hovered, setHovered] = useState(null);
@@ -329,7 +358,7 @@ export const HorizontalDistributionBar = ({ segments = [] }) => {
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
               onMouseEnter={() => setHovered(seg.name)}
               onMouseLeave={() => setHovered(null)}
-              title={`${seg.name}: ${seg.value} (${pct.toFixed(1)}%)`}
+              title={`${seg.name}: ${formatInt(seg.value)} (${formatPercent(pct)})`}
               style={{
                 width: `${pct}%`,
                 backgroundColor: seg.color,
@@ -344,8 +373,7 @@ export const HorizontalDistributionBar = ({ segments = [] }) => {
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
         {segments.map((seg) => {
-          const pct =
-            total > 0 ? ((Number(seg.value || 0) / total) * 100).toFixed(1) : "0.0";
+          const pct = total > 0 ? (Number(seg.value || 0) / total) * 100 : 0;
           const isActive = hovered === seg.name;
           return (
             <div
@@ -361,12 +389,14 @@ export const HorizontalDistributionBar = ({ segments = [] }) => {
                 style={{ backgroundColor: seg.color }}
               />
               <span className="text-[var(--text-secondary)]">{seg.name}</span>
-              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                {seg.value}
-              </span>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                {pct}%
-              </span>
+              <Num
+                value={seg.value}
+                className="font-semibold text-[var(--text-primary)]"
+              />
+              <Percent
+                value={pct}
+                className="num-caption text-[var(--text-muted)]"
+              />
             </div>
           );
         })}
@@ -376,18 +406,23 @@ export const HorizontalDistributionBar = ({ segments = [] }) => {
 };
 
 /**
- * Horizontal Bar Chart with gradient fill, rounded caps, and hover highlight.
+ * Horizontal Bar Chart with gradient fill, rounded caps, nice round ticks, and hover highlight.
  */
 export const HorizontalBarComparison = ({
   data = [],
   nameKey = "name",
   valueKey = "value",
-  barColor = "#C6F432",
+  barColor = "var(--chart-revenue, #C6F432)",
   seriesLabel = "Revenue",
   isCurrency = true,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const gradId = `hbarGrad-${String(seriesLabel).replace(/[^a-zA-Z0-9]/g, "")}`;
+
+  const xAxisConfig = useMemo(() => {
+    const maxVal = data.reduce((m, d) => Math.max(m, Number(d[valueKey] || 0)), 0);
+    return computeNiceAxis(maxVal, 4);
+  }, [data, valueKey]);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -415,16 +450,20 @@ export const HorizontalBarComparison = ({
         />
         <XAxis
           type="number"
-          tick={{ fill: CHART_THEME.tickFill, fontSize: 11 }}
+          domain={xAxisConfig.domain}
+          ticks={xAxisConfig.ticks}
+          tick={{ fill: CHART_THEME.tickFill, fontSize: 11, fontFamily: "var(--font-sans)" }}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(v) => (isCurrency ? formatCompactCurrency(v) : v)}
+          tickFormatter={(v) =>
+            isCurrency ? formatMoney(v, { compact: true }) : formatInt(v)
+          }
         />
         <YAxis
           type="category"
           dataKey={nameKey}
           width={120}
-          tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+          tick={{ fill: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--font-sans)" }}
           tickLine={false}
           axisLine={false}
         />
@@ -433,7 +472,7 @@ export const HorizontalBarComparison = ({
           content={
             <ChartTooltip
               valueFormatter={(v) =>
-                isCurrency ? formatCurrency(v) : `${v} units`
+                isCurrency ? formatMoney(v) : formatUnits(v)
               }
             />
           }

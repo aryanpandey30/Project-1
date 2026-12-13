@@ -3,11 +3,12 @@ import { Plus, Trash2, ShoppingCart, CheckCircle2 } from "lucide-react";
 import InputField from "../common/InputField";
 import SelectField from "../common/SelectField";
 import { PrimaryButton, SecondaryButton, IconButton } from "../ui/Button";
+import { Money } from "../ui/Display";
 import { getAllProducts } from "../../services/productService";
-import { formatCurrency } from "../../design/tokens";
+import { formatInputDate } from "../../lib/format";
 
 const SaleForm = ({ onSubmit, loading = false }) => {
-  const [saleDate, setSaleDate] = useState(new Date().toISOString().split("T")[0]);
+  const [saleDate, setSaleDate] = useState(() => formatInputDate(new Date()));
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState([
     { productId: "", quantity: 1, unitPrice: 0, maxStock: 0 },
@@ -160,8 +161,8 @@ const SaleForm = ({ onSubmit, loading = false }) => {
                 />
               </div>
 
-              <div className="w-full sm:w-28 text-right font-mono font-semibold text-sm text-[var(--text-primary)] tabular-nums">
-                {formatCurrency(row.unitPrice * (row.quantity || 0))}
+              <div className="w-full sm:w-28 text-right num-table font-semibold text-[var(--text-primary)]">
+                <Money value={row.unitPrice * (row.quantity || 0)} />
               </div>
 
               <IconButton
@@ -181,9 +182,10 @@ const SaleForm = ({ onSubmit, loading = false }) => {
       <div className="border-t border-[var(--border-subtle)] pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div>
           <span className="micro-label block">Order Grand Total</span>
-          <span className="font-display text-3xl text-[var(--accent-ink)] tabular-nums">
-            {formatCurrency(calculateTotal())}
-          </span>
+          <Money
+            value={calculateTotal()}
+            className="text-[28px] sm:text-[32px] leading-[36px] font-semibold tracking-[-0.02em] text-[var(--accent-ink)]"
+          />
         </div>
 
         <PrimaryButton type="submit" loading={loading} icon={CheckCircle2}>

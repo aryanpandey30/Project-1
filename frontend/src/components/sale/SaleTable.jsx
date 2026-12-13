@@ -2,8 +2,8 @@ import React from "react";
 import { Receipt, Eye, ShoppingCart } from "lucide-react";
 import DataTable from "../ui/DataTable";
 import { IconButton } from "../ui/Button";
+import { Money, Num, DateText } from "../ui/Display";
 import Pagination from "../common/Pagination";
-import { formatCurrency, formatRelativeTime } from "../../design/tokens";
 
 const SaleTable = ({
   sales = [],
@@ -21,7 +21,7 @@ const SaleTable = ({
       key: "saleCode",
       header: "Transaction ID",
       sortable: true,
-      headerClassName: "min-w-[155px]",
+      headerClassName: "min-w-[165px]",
       render: (s) => (
         <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-[var(--status-overstock)] whitespace-nowrap">
           <Receipt size={13} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
@@ -33,14 +33,13 @@ const SaleTable = ({
       key: "saleDate",
       header: "Date",
       sortable: true,
-      headerClassName: "min-w-[118px]",
+      headerClassName: "min-w-[130px]",
       render: (s) => (
-        <span
-          title={formatRelativeTime(s.saleDate)}
-          className="font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap inline-block min-w-[96px]"
-        >
-          {s.saleDate}
-        </span>
+        <DateText
+          value={s.saleDate}
+          mode="date"
+          className="num-table text-[var(--text-secondary)]"
+        />
       ),
     },
     {
@@ -78,9 +77,7 @@ const SaleTable = ({
         const totalQty =
           s.items?.reduce((acc, it) => acc + Number(it.quantity || 0), 0) || 0;
         return (
-          <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-            {totalQty}
-          </span>
+          <Num value={totalQty} className="num-table font-semibold text-[var(--text-primary)]" />
         );
       },
     },
@@ -89,12 +86,13 @@ const SaleTable = ({
       header: "Total Amount",
       align: "right",
       sortable: true,
-      headerClassName: "min-w-[130px]",
+      headerClassName: "min-w-[135px]",
       sortValue: (s) => Number(s.totalAmount || 0),
       render: (s) => (
-        <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-          {formatCurrency(s.totalAmount)}
-        </span>
+        <Money
+          value={s.totalAmount}
+          className="num-table font-semibold text-[var(--text-primary)]"
+        />
       ),
     },
     {

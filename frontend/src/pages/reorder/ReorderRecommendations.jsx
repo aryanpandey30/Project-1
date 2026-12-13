@@ -22,6 +22,7 @@ import FilterDropdown from "../../components/ui/FilterDropdown";
 import Drawer from "../../components/ui/Drawer";
 import StatusBadge from "../../components/ui/StatusBadge";
 import InsightCard from "../../components/ui/InsightCard";
+import { Money, Num, Units } from "../../components/ui/Display";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { MetricGridSkeleton } from "../../components/ui/LoadingSkeleton";
 import ReorderTable from "../../components/reorder/ReorderTable";
@@ -32,7 +33,13 @@ import {
   updateRecommendationStatus,
   triggerReorderAnalysis,
 } from "../../services/reorderService";
-import { formatCurrency, formatNumber } from "../../design/tokens";
+import {
+  formatMoney,
+  formatUnits,
+  formatInt,
+  formatCsvDecimal,
+  formatInputDate,
+} from "../../lib/format";
 
 const PAGE_SIZE = 10;
 
@@ -179,19 +186,19 @@ const ReorderRecommendations = () => {
           id: r.id,
           isCritical,
           category: `${r.urgency} PRIORITY · ${r.productSku}`,
-          title: `${r.productName} (+${r.recommendedQuantity} units)`,
+          title: `${r.productName} (${formatUnits(r.recommendedQuantity, { signed: true })})`,
           description: r.reason,
-          metric: formatCurrency(r.estimatedCost),
+          metric: formatMoney(r.estimatedCost),
           tone: isCritical ? "rose" : "amber",
           icon: isCritical ? ShieldAlert : Sparkles,
           extra: (
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1">
+              <div className="flex items-center justify-between num-caption text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 font-sans">
                   <Clock size={11} strokeWidth={1.5} />
                   Supplier Lead Window
                 </span>
-                <span className="text-[var(--text-primary)]">{leadDays} days</span>
+                <span className="text-[var(--text-primary)]">{formatInt(leadDays)} days</span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--bg-base)] overflow-hidden">
                 <div
@@ -233,7 +240,7 @@ const ReorderRecommendations = () => {
         r.recommendedQuantity,
         r.leadTimeDays ?? "",
         r.urgency,
-        Number(r.estimatedCost || 0).toFixed(2),
+        formatCsvDecimal(r.estimatedCost),
         r.status,
         `"${(r.reason || "").replace(/"/g, '""')}"`,
       ].join(",")
@@ -243,7 +250,7 @@ const ReorderRecommendations = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `demandopt-reorders-${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `demandopt-reorders-${formatInputDate(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     success("Reorder recommendations exported to CSV.");
@@ -322,37 +329,33 @@ const ReorderRecommendations = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <MetricCard
               title="SKUs Requiring Reorder"
-              value={formatNumber(metrics.requiringReorder)}
               numericValue={metrics.requiringReorder}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Pending or approved queue"
               icon={RefreshCw}
               accent="amber"
             />
             <MetricCard
               title="Total Suggested Units"
-              value={formatNumber(metrics.totalUnits)}
               numericValue={metrics.totalUnits}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Economic Order Quantity sum"
               icon={Package}
-              accent="cyan"
+              accent="violet"
             />
             <MetricCard
               priority="primary"
               title="Est. Replenishment Cost"
-              value={formatCurrency(metrics.totalCost)}
               numericValue={metrics.totalCost}
-              formatter={(v) => formatCurrency(v)}
+              valueType="money"
               subtitle="Active replenishment spend"
               icon={IndianRupee}
               accent="amber"
             />
             <MetricCard
               title="Critical Alerts"
-              value={formatNumber(metrics.criticalCount)}
               numericValue={metrics.criticalCount}
-              formatter={(v) => formatNumber(Math.round(v))}
+              valueType="int"
               subtitle="Immediate stockout risk"
               icon={ShieldAlert}
               accent="rose"
@@ -468,8 +471,8 @@ const ReorderRecommendations = () => {
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 surface-overlay backdrop-blur-md rounded-[14px] px-4 py-3 flex flex-wrap items-center gap-3 max-w-[92vw]"
           >
-            <span className="text-xs font-mono font-semibold text-[var(--accent-ink)] px-2">
-              {selectedIds.length} selected
+            <span className="text-xs num font-semibold text-[var(--accent-ink)] px-2">
+              <Num value={selectedIds.length} /> selected
             </span>
             <SecondaryButton
               size="sm"
@@ -574,16 +577,18 @@ const ReorderRecommendations = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="p-4 rounded-[12px] surface-raised">
                 <span className="micro-label block">Suggested EOQ</span>
-                <span className="font-display text-3xl text-[var(--accent-ink)] tabular-nums mt-1 inline-block">
-                  +{selectedRec.recommendedQuantity}
-                </span>
-                <span className="text-xs text-[var(--text-secondary)] ml-1.5">units</span>
+                <Units
+                  value={selectedRec.recommendedQuantity}
+                  signed
+                  className="num-kpi text-[var(--accent-ink)] mt-1 block"
+                />
               </div>
               <div className="p-4 rounded-[12px] surface-raised">
                 <span className="micro-label block">Estimated Cost</span>
-                <span className="font-display text-3xl text-[var(--status-low)] tabular-nums mt-1 block">
-                  {formatCurrency(selectedRec.estimatedCost)}
-                </span>
+                <Money
+                  value={selectedRec.estimatedCost}
+                  className="num-kpi text-[var(--status-low)] mt-1 block"
+                />
               </div>
             </div>
 
@@ -599,26 +604,21 @@ const ReorderRecommendations = () => {
             <div className="rounded-[12px] surface-raised divide-y divide-[var(--border-subtle)] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Current On-Hand Stock</span>
-                <span className="font-mono font-semibold text-[var(--text-primary)]">
-                  {selectedRec.currentStock} units
-                </span>
+                <Units value={selectedRec.currentStock} className="font-semibold text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Safety Stock Threshold</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {selectedRec.safetyStock} units
-                </span>
+                <Units value={selectedRec.safetyStock} className="text-[var(--text-primary)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Reorder Point (ROP)</span>
-                <span className="font-mono font-semibold text-[var(--status-low)]">
-                  {selectedRec.reorderPoint} units
-                </span>
+                <Units value={selectedRec.reorderPoint} className="font-semibold text-[var(--status-low)]" />
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[var(--text-secondary)]">Supplier Lead Time</span>
-                <span className="font-mono text-[var(--text-primary)]">
-                  {selectedRec.leadTimeDays ?? "—"} days
+                <span className="num text-[var(--text-primary)]">
+                  <Num value={selectedRec.leadTimeDays} />
+                  {selectedRec.leadTimeDays != null ? " days" : ""}
                 </span>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Num } from "../ui/Display";
 
 const Pagination = ({
   currentPage,
@@ -15,17 +16,22 @@ const Pagination = ({
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-[var(--bg-base)]/75 border-t border-[var(--border-subtle)]">
-      <div className="text-xs text-[var(--text-secondary)] tabular-nums">
+      <div className="text-xs text-[var(--text-secondary)] num">
         {totalItems ? (
           <>
-            Showing <span className="font-mono font-semibold text-[var(--text-primary)]">{startItem}</span>–
-            <span className="font-mono font-semibold text-[var(--text-primary)]">{endItem}</span> of{" "}
-            <span className="font-mono font-semibold text-[var(--text-primary)]">{totalItems}</span>
+            Showing{" "}
+            <Num value={startItem} className="font-semibold text-[var(--text-primary)]" />
+            –
+            <Num value={endItem} className="font-semibold text-[var(--text-primary)]" />{" "}
+            of{" "}
+            <Num value={totalItems} className="font-semibold text-[var(--text-primary)]" />
           </>
         ) : (
           <>
-            Page <span className="font-mono font-semibold text-[var(--text-primary)]">{currentPage}</span> of{" "}
-            <span className="font-mono font-semibold text-[var(--text-primary)]">{totalPages}</span>
+            Page{" "}
+            <Num value={currentPage} className="font-semibold text-[var(--text-primary)]" />{" "}
+            of{" "}
+            <Num value={totalPages} className="font-semibold text-[var(--text-primary)]" />
           </>
         )}
       </div>
@@ -35,20 +41,22 @@ const Pagination = ({
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
+          aria-label="Previous page"
           className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--bg-raised)] hover:bg-[var(--bg-overlay)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-[8px] text-xs font-medium text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <ChevronLeft size={14} strokeWidth={1.5} />
           <span>Prev</span>
         </button>
 
-        <span className="px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] tabular-nums">
-          {currentPage} / {totalPages}
+        <span className="px-2.5 py-1 text-xs num text-[var(--text-secondary)]">
+          <Num value={currentPage} /> / <Num value={totalPages} />
         </span>
 
         <button
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
+          aria-label="Next page"
           className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--bg-raised)] hover:bg-[var(--bg-overlay)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-[8px] text-xs font-medium text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <span>Next</span>

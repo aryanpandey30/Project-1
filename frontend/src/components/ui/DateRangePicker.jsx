@@ -55,7 +55,7 @@ const DateRangePicker = ({
             aria-label="Start date"
             value={startDate}
             onChange={(e) => onStartChange(e.target.value)}
-            className="bg-transparent text-xs text-[var(--text-primary)] font-mono focus:outline-none w-[112px]"
+            className="bg-transparent text-xs text-[var(--text-primary)] num focus:outline-none w-[112px]"
           />
           <span className="text-[var(--text-muted)]">—</span>
           <input
@@ -63,7 +63,7 @@ const DateRangePicker = ({
             aria-label="End date"
             value={endDate}
             onChange={(e) => onEndChange(e.target.value)}
-            className="bg-transparent text-xs text-[var(--text-primary)] font-mono focus:outline-none w-[112px]"
+            className="bg-transparent text-xs text-[var(--text-primary)] num focus:outline-none w-[112px]"
           />
         </div>
       )}

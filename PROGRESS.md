@@ -9,7 +9,7 @@
 - [x] **Phase 4: Table, Modal & Overflow Detailing** — Fixed `<colgroup>` on Reorder table, non-clipped dates on Sales/Forecast, single-scroll Notification Center, shared badge consistency
 - [x] **Phase 5: Micro-Polish** — Blur-free card reveals, hero KPI contrast & glow alignment, Login `100dvh` centering, uniform eyebrow labels, toast offset, accessibility focus/aria pass
 - [x] **Phase 6: Data Discrepancies Log** — Document all observed value mismatches in `DATA_DISCREPANCIES.md` without altering logic
-- [ ] **Phase 7: Final QA** — Re-run grep audit, verify zero ad-hoc formatting, run tests & build, inspect dark/light & responsive breakpoints, finalize summary
+- [x] **Phase 7: Final QA** — Re-run grep audit, verify zero ad-hoc formatting, run tests & build, inspect dark/light & responsive breakpoints, finalize summary
 
 ---
 

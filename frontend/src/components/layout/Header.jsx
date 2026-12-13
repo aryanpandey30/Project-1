@@ -235,7 +235,7 @@ const Header = ({ title, breadcrumbs, actions }) => {
                 initial={{ scale: 0.6 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 500, damping: 18 }}
-                className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--status-critical)] text-[#07090F] text-[10px] font-mono font-bold flex items-center justify-center"
+                className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--status-critical)] text-[#07090F] text-[10px] num font-bold flex items-center justify-center"
               >
                 {alertCount > 9 ? "9+" : alertCount}
               </motion.span>
@@ -296,7 +296,7 @@ const Header = ({ title, breadcrumbs, actions }) => {
                         Notification Center
                       </span>
                       {alertCount > 0 && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-[6px] bg-rose-400/15 text-[var(--status-critical)]">
+                        <span className="text-[10px] num font-semibold px-1.5 py-0.5 rounded-[6px] bg-rose-400/15 text-[var(--status-critical)]">
                           {alertCount}
                         </span>
                       )}

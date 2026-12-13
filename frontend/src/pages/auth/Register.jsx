@@ -64,9 +64,9 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex observatory-grain">
+    <div className="min-h-[100dvh] bg-[var(--bg-base)] text-[var(--text-primary)] flex observatory-grain">
       {/* Left Brand Showcase */}
-      <div className="hidden lg:flex lg:w-[46%] relative flex-col justify-between p-12 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] overflow-hidden">
+      <div className="hidden lg:flex lg:w-[48%] relative flex-col justify-between p-8 xl:p-12 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -left-24 w-[480px] h-[480px] rounded-full bg-[#C6F432]/[0.06] blur-3xl aurora-blob"

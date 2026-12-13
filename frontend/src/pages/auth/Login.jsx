@@ -24,7 +24,7 @@ const BrandMark = () => (
 );
 
 const AuthBrandShowcase = () => (
-  <div className="hidden lg:flex lg:w-[52%] relative flex-col justify-between p-12 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] overflow-hidden">
+  <div className="hidden lg:flex lg:w-[50%] relative flex-col justify-between p-8 xl:p-12 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] overflow-hidden">
     {/* Living slow-moving aurora mesh gradient (GPU transform, reduced-motion safe) */}
     <div
       aria-hidden="true"
@@ -229,11 +229,11 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex observatory-grain">
+    <div className="min-h-[100dvh] bg-[var(--bg-base)] text-[var(--text-primary)] flex observatory-grain">
       <AuthBrandShowcase />
 
       {/* Right Authentication Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-5 sm:p-10 relative">
+      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 lg:p-12 relative">
         <motion.div
           key={shakeKey}
           initial={{ opacity: 0, y: 12 }}
@@ -341,7 +341,7 @@ const Login = () => {
                         : "bg-[var(--bg-base)] hover:bg-[var(--bg-overlay)] border-[var(--border-subtle)] hover:border-[var(--accent-border)]"
                     }`}
                   >
-                    <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Full Access
                     </span>
                     <span className="block text-xs font-semibold text-[var(--text-primary)] mt-0.5">
@@ -359,7 +359,7 @@ const Login = () => {
                         : "bg-[var(--bg-base)] hover:bg-[var(--bg-overlay)] border-[var(--border-subtle)] hover:border-[var(--secondary-border)]"
                     }`}
                   >
-                    <span className="block text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Operations
                     </span>
                     <span className="block text-xs font-semibold text-[var(--text-primary)] mt-0.5">

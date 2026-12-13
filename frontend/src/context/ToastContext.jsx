@@ -34,7 +34,7 @@ export const ToastProvider = ({ children }) => {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="fixed top-5 right-5 z-[80] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"
+        className="fixed top-[76px] right-5 z-[80] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"
       >
         <AnimatePresence>
           {toasts.map((t) => {

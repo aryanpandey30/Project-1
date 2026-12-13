@@ -360,6 +360,7 @@ const ForecastView = () => {
                 type="button"
                 role="switch"
                 aria-checked={eventSurgeActive}
+                aria-label="Toggle event and promotion surge marker"
                 onClick={() => setEventSurgeActive((prev) => !prev)}
                 className="inline-flex items-center gap-2.5 cursor-pointer shrink-0"
               >

@@ -77,37 +77,37 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg-base: #F6F5F0;
+  --bg-base: #F5F6F8;
   --bg-raised: #FFFFFF;
-  --bg-overlay: #EDEAE1;
-  --bg-sidebar: #F0EEE7;
-  --bg-glass: rgba(255, 255, 255, 0.85);
+  --bg-overlay: #EEF0F4;
+  --bg-sidebar: #F0F2F5;
+  --bg-glass: rgba(255, 255, 255, 0.90);
 
-  --text-primary: #11131A;
-  --text-secondary: #4C5366;
-  --text-muted: #767E92;
+  --text-primary: #12151C;
+  --text-secondary: #434957;
+  --text-muted: #596070;
 
   --accent: #C6F432;
   --accent-hover: #B6E620;
-  --accent-ink: #4B6E00;
-  --accent-fg: #07090F;
-  --accent-soft: rgba(122, 176, 0, 0.13);
-  --accent-border: rgba(90, 133, 0, 0.30);
-  --secondary: #6E5DF6;
-  --secondary-soft: rgba(110, 93, 246, 0.10);
-  --secondary-border: rgba(110, 93, 246, 0.26);
+  --accent-ink: #3F6212;
+  --accent-fg: #0B0F05;
+  --accent-soft: rgba(63, 98, 18, 0.08);
+  --accent-border: rgba(63, 98, 18, 0.28);
+  --secondary: #5B46E5;
+  --secondary-soft: rgba(91, 70, 229, 0.08);
+  --secondary-border: rgba(91, 70, 229, 0.25);
 
-  --status-healthy: #0F9D68;
-  --status-low: #C97A00;
-  --status-critical: #D9384D;
-  --status-overstock: #0284C7;
+  --status-healthy: #047857;
+  --status-low: #B45309;
+  --status-critical: #BE123C;
+  --status-overstock: #0369A1;
 
-  --border-subtle: rgba(17, 19, 26, 0.08);
-  --border-strong: rgba(17, 19, 26, 0.16);
-  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --shadow-raised: 0 8px 26px -10px rgba(17, 19, 26, 0.08), 0 1px 2px rgba(17, 19, 26, 0.04);
-  --shadow-overlay: 0 24px 60px -14px rgba(17, 19, 26, 0.18), 0 2px 6px rgba(17, 19, 26, 0.06);
-  --noise-opacity: 0.018;
+  --border-subtle: #E3E6EC;
+  --border-strong: #CBD1DC;
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-raised: 0 4px 20px -8px rgba(18, 21, 28, 0.08), 0 1px 2px rgba(18, 21, 28, 0.04);
+  --shadow-overlay: 0 20px 50px -12px rgba(18, 21, 28, 0.16), 0 2px 6px rgba(18, 21, 28, 0.06);
+  --noise-opacity: 0.012;
 }
 
 html,
@@ -161,6 +161,13 @@ body {
     linear-gradient(135deg, var(--accent-border) 0%, var(--border-subtle) 45%, var(--secondary-border) 100%) border-box;
   border: 1px solid transparent;
   box-shadow: var(--shadow-raised);
+}
+
+[data-theme="light"] .hero-kpi-surface {
+  background:
+    linear-gradient(180deg, rgba(63, 98, 18, 0.045) 0%, #FFFFFF 48%) padding-box,
+    linear-gradient(135deg, rgba(63, 98, 18, 0.35) 0%, #E3E6EC 55%, rgba(91, 70, 229, 0.25) 100%) border-box;
+  border: 1px solid transparent;
 }
 
 /* Typography helpers */

@@ -10,8 +10,8 @@ import { PrimaryButton } from "../../components/ui/Button";
 const BrandMark = () => (
   <svg viewBox="0 0 36 36" className="w-9 h-9 shrink-0" aria-hidden="true">
     <rect width="36" height="36" rx="10" fill="var(--bg-overlay)" stroke="var(--border-strong)" strokeWidth="1" />
-    <path d="M9 24 L15 19 L19.5 21 L27 12" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="27" cy="12" r="2.5" fill="var(--accent)" />
+    <path d="M9 24 L15 19 L19.5 21 L27 12" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="27" cy="12" r="2.5" fill="var(--accent-ink)" />
   </svg>
 );
 

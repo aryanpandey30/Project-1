@@ -11,9 +11,9 @@ const AIStatusIndicator = ({ label = "AI Engine Active", pulse = true }) => {
       />
       <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
         {pulse && (
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-60" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-ink)] opacity-60" />
         )}
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-ink)]" />
       </span>
       <Radio size={12} strokeWidth={1.5} className="text-[var(--accent-ink)] relative z-10" />
       <span className="relative z-10 tracking-tight">{label}</span>

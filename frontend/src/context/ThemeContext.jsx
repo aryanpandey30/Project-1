@@ -19,7 +19,7 @@ export const ThemeProvider = ({ children }) => {
     root.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", theme === "dark" ? "#07090F" : "#F6F5F0");
+      meta.setAttribute("content", theme === "dark" ? "#07090F" : "#F5F6F8");
     }
     try {
       localStorage.setItem("demandopt_theme", theme);

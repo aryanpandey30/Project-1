@@ -71,9 +71,9 @@ const NAV_GROUPS = [
 const BrandMark = () => (
   <svg viewBox="0 0 32 32" className="w-8 h-8 shrink-0" aria-hidden="true">
     <rect width="32" height="32" rx="9" fill="var(--bg-overlay)" stroke="var(--border-strong)" strokeWidth="1" />
-    <circle cx="16" cy="16" r="9.5" fill="none" stroke="var(--text-muted)" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="2 2" />
-    <path d="M8 21 L13 17 L17 18.5 L24 11" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="24" cy="11" r="2.2" fill="var(--accent)" />
+    <circle cx="16" cy="16" r="9.5" fill="none" stroke="var(--text-muted)" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 2" />
+    <path d="M8 21 L13 17 L17 18.5 L24 11" fill="none" stroke="var(--accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="24" cy="11" r="2.2" fill="var(--accent-ink)" />
   </svg>
 );
 
@@ -139,7 +139,7 @@ const SidebarContent = ({
               onClick={onToggleCollapse}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
               <PanelLeftClose size={15} strokeWidth={1.5} />
             </button>
@@ -155,7 +155,7 @@ const SidebarContent = ({
             onClick={onToggleCollapse}
             title="Expand sidebar"
             aria-label="Expand sidebar"
-            className="p-2 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+            className="p-2 rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
           >
             <PanelLeftOpen size={15} strokeWidth={1.5} />
           </button>
@@ -219,7 +219,7 @@ const SidebarContent = ({
                       className={`relative z-10 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
                         isActive
                           ? "text-[var(--accent-ink)]"
-                          : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
                       }`}
                     />
 

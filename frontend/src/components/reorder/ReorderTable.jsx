@@ -18,7 +18,7 @@ const InlineStatusStepper = ({ status, justApproved = false }) => {
 
   return (
     <div
-      className="inline-flex items-center gap-1 whitespace-nowrap min-w-[180px]"
+      className="inline-flex items-center gap-1 whitespace-nowrap"
       aria-label={`Status: ${status}`}
     >
       {STEPS.map((step, idx) => {
@@ -30,7 +30,7 @@ const InlineStatusStepper = ({ status, justApproved = false }) => {
         return (
           <React.Fragment key={step}>
             <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[10px] font-medium transition-colors ${
                 isCurrent
                   ? step === "ORDERED"
                     ? "bg-emerald-400/15 text-[var(--status-healthy)] border border-emerald-400/30"
@@ -39,7 +39,7 @@ const InlineStatusStepper = ({ status, justApproved = false }) => {
                     : "bg-amber-400/15 text-[var(--status-low)] border border-amber-400/30"
                   : isDone
                   ? "text-[var(--status-healthy)]"
-                  : "text-[var(--text-muted)] opacity-50"
+                  : "text-[var(--text-muted)] opacity-55"
               }`}
             >
               {isDone && (
@@ -65,7 +65,7 @@ const InlineStatusStepper = ({ status, justApproved = false }) => {
             </span>
             {idx < STEPS.length - 1 && (
               <span
-                className={`w-2.5 h-[1px] ${
+                className={`w-2 h-[1px] ${
                   idx < currentIdx
                     ? "bg-[var(--status-healthy)]"
                     : "bg-[var(--border-strong)]"
@@ -104,6 +104,7 @@ const ReorderTable = ({
       ? [
           {
             key: "_select",
+            colWidth: "40px",
             header: (
               <input
                 type="checkbox"
@@ -132,7 +133,7 @@ const ReorderTable = ({
       key: "productSku",
       header: "SKU",
       sortable: true,
-      headerClassName: "min-w-[105px]",
+      colWidth: "96px",
       render: (r) => (
         <span className="font-mono text-xs font-semibold text-[var(--status-low)] whitespace-nowrap">
           {r.productSku}
@@ -143,14 +144,19 @@ const ReorderTable = ({
       key: "productName",
       header: "Product",
       sortable: true,
-      headerClassName: "min-w-[180px]",
+      colWidth: "165px",
       render: (r) => (
-        <div className="min-w-[160px]">
-          <p className="font-medium text-[var(--text-primary)] leading-snug" title={r.productName}>
+        <div className="min-w-0">
+          <p
+            className="font-medium text-[var(--text-primary)] leading-snug truncate"
+            title={r.productName}
+          >
             {r.productName}
           </p>
           {r.categoryName && (
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{r.categoryName}</p>
+            <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+              {r.categoryName}
+            </p>
           )}
         </div>
       ),
@@ -160,6 +166,7 @@ const ReorderTable = ({
       header: "Stock / ROP",
       align: "right",
       sortable: true,
+      colWidth: "94px",
       sortValue: (r) => Number(r.currentStock || 0),
       render: (r) => (
         <StockRop stock={r.currentStock} rop={r.reorderPoint} className="num-table" />
@@ -167,9 +174,10 @@ const ReorderTable = ({
     },
     {
       key: "recommendedQuantity",
-      header: "Order Qty (EOQ)",
+      header: "Order Qty",
       align: "right",
       sortable: true,
+      colWidth: "102px",
       sortValue: (r) => Number(r.recommendedQuantity || 0),
       render: (r) => (
         <Units
@@ -181,9 +189,10 @@ const ReorderTable = ({
     },
     {
       key: "leadTimeDays",
-      header: "Lead Time",
+      header: "Lead",
       align: "right",
       sortable: true,
+      colWidth: "66px",
       sortValue: (r) => Number(r.leadTimeDays || 0),
       render: (r) => (
         <span className="num-table text-[var(--text-secondary)] whitespace-nowrap">
@@ -196,17 +205,17 @@ const ReorderTable = ({
       key: "urgency",
       header: "Risk",
       sortable: true,
-      headerClassName: "min-w-[110px]",
+      colWidth: "92px",
       render: (r) => <StatusBadge status={r.urgency} size="sm" />,
     },
     {
       key: "reason",
       header: "Reason",
-      headerClassName: "min-w-[200px]",
+      // Flexible remaining space in table-layout: fixed, clamped to 2 lines with full tooltip
       render: (r) => (
         <p
           title={r.reason}
-          className="text-xs text-[var(--text-secondary)] max-w-[230px] truncate leading-relaxed"
+          className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed"
         >
           {r.reason}
         </p>
@@ -217,6 +226,7 @@ const ReorderTable = ({
       header: "Est. Cost",
       align: "right",
       sortable: true,
+      colWidth: "112px",
       sortValue: (r) => Number(r.estimatedCost || 0),
       render: (r) => (
         <Money
@@ -229,7 +239,7 @@ const ReorderTable = ({
       key: "status",
       header: "Status",
       sortable: true,
-      headerClassName: "min-w-[195px]",
+      colWidth: "164px",
       render: (r) => (
         <InlineStatusStepper
           status={r.status}
@@ -241,10 +251,10 @@ const ReorderTable = ({
       key: "actions",
       header: "Actions",
       align: "center",
-      headerClassName: "min-w-[130px]",
+      colWidth: "110px",
       render: (r) => (
         <div
-          className="flex items-center justify-center gap-1 whitespace-nowrap"
+          className="flex items-center justify-center gap-0.5 whitespace-nowrap"
           onClick={(e) => e.stopPropagation()}
         >
           {onInspect && (
@@ -296,9 +306,9 @@ const ReorderTable = ({
             <button
               type="button"
               onClick={() => onUpdateStatus(r.id, "ORDERED")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] text-xs font-medium bg-emerald-400/15 hover:bg-emerald-400/25 text-[var(--status-healthy)] border border-emerald-400/30 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-[8px] text-xs font-medium bg-emerald-400/15 hover:bg-emerald-400/25 text-[var(--status-healthy)] border border-emerald-400/30 transition-colors cursor-pointer"
             >
-              <Truck size={12} strokeWidth={1.5} /> Order Now
+              <Truck size={12} strokeWidth={1.5} /> Order
             </button>
           )}
         </div>
@@ -310,9 +320,13 @@ const ReorderTable = ({
     <DataTable
       columns={columns}
       data={recommendations}
+      selectedIds={selectedIds}
       loading={loading}
       onRowClick={onInspect}
       accent="amber"
+      tableLayout="fixed"
+      minTableWidth="min-w-[1080px]"
+      compactCells
       emptyIcon={RefreshCw}
       emptyTitle="All inventory levels are optimal"
       emptyDescription="No replenishment orders match your current filter. Run optimization analysis to check latest stock and demand signals."

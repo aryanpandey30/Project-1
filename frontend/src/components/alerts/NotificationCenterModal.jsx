@@ -19,11 +19,11 @@ import Modal from "../ui/Modal";
 import StatusBadge from "../ui/StatusBadge";
 import EmptyState from "../ui/EmptyState";
 import { PrimaryButton, SecondaryButton } from "../ui/Button";
-import { Money, Num, Units } from "../ui/Display";
+import { Money, Num, Units, StockRop } from "../ui/Display";
 import { useToast } from "../../context/ToastContext";
 import { getLowStockAlerts } from "../../services/inventoryService";
 import { getRecommendationsByStatus } from "../../services/reorderService";
-import { formatDate, formatMoney, formatUnits } from "../../lib/format";
+import { formatDate, formatMoney, formatUnits, formatInt } from "../../lib/format";
 
 const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
   const { success, info } = useToast();
@@ -158,23 +158,12 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
       icon={Bell}
       accentColor="text-[var(--status-critical)] bg-rose-400/12 border-rose-400/30"
       maxWidth="max-w-3xl"
-      footer={
-        <div className="w-full flex flex-wrap items-center justify-between gap-3">
-          <SecondaryButton size="sm" icon={CheckCheck} onClick={handleMarkAllRead}>
-            Mark All Reviewed
-          </SecondaryButton>
-          <PrimaryButton size="sm" onClick={onClose}>
-            Done
-          </PrimaryButton>
-        </div>
-      }
-    >
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] pb-3">
+      stickyTop={
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: "ALL", label: `All (${totalItems})` },
-            { id: "STOCK", label: `Stock Alerts (${alerts.length})` },
-            { id: "REORDER", label: `Reorders (${pendingReorders.length})` },
+            { id: "ALL", label: `All (${formatInt(totalItems)})` },
+            { id: "STOCK", label: `Stock Alerts (${formatInt(alerts.length)})` },
+            { id: "REORDER", label: `Reorders (${formatInt(pendingReorders.length)})` },
             { id: "CHANNELS", label: "Webhooks & Reports" },
           ].map((tab) => (
             <button
@@ -191,6 +180,19 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
             </button>
           ))}
         </div>
+      }
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+          <SecondaryButton size="sm" icon={CheckCheck} onClick={handleMarkAllRead}>
+            Mark All Reviewed
+          </SecondaryButton>
+          <PrimaryButton size="sm" onClick={onClose}>
+            Done
+          </PrimaryButton>
+        </div>
+      }
+    >
+      <div className="space-y-6">
 
         {(activeTab === "ALL" || activeTab === "STOCK") && (
           <div className="space-y-2.5">
@@ -221,13 +223,13 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                 description="Every tracked SKU is above safety stock and reorder triggers."
               />
             ) : (
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-2.5">
                 {alerts.map((al) => {
                   const isRead = readIds.includes(`stock-${al.id}`);
                   return (
                     <div
                       key={al.id}
-                      className={`p-3.5 rounded-[12px] surface-raised flex items-start justify-between gap-3 ${
+                      className={`p-3.5 rounded-[12px] surface-raised flex items-center justify-between gap-3 ${
                         isRead ? "opacity-55" : ""
                       }`}
                     >
@@ -241,10 +243,9 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                           </span>
                         </div>
                         <p className="text-xs text-[var(--text-secondary)] num">
-                          On-hand:{" "}
-                          <Num value={al.currentStock} className="font-semibold text-[var(--text-primary)]" />
+                          Stock / ROP:{" "}
+                          <StockRop stock={al.currentStock} rop={al.reorderPoint} />
                           {" · "}Safety: <Num value={al.safetyStock} />
-                          {" · "}ROP: <Num value={al.reorderPoint} />
                         </p>
                       </div>
                       <StatusBadge status={al.status} size="sm" />
@@ -281,13 +282,13 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                 description="All EOQ replenishment recommendations have been resolved."
               />
             ) : (
-              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+              <div className="space-y-2.5">
                 {pendingReorders.map((rec) => {
                   const isRead = readIds.includes(`reorder-${rec.id}`);
                   return (
                     <div
                       key={rec.id}
-                      className={`p-3.5 rounded-[12px] surface-raised flex items-start justify-between gap-3 ${
+                      className={`p-3.5 rounded-[12px] surface-raised flex items-center justify-between gap-3 ${
                         isRead ? "opacity-55" : ""
                       }`}
                     >
@@ -348,7 +349,7 @@ const NotificationCenterModal = ({ isOpen, onClose, alerts: propAlerts }) => {
                           {ch.target}
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono text-[var(--status-healthy)]">
+                      <span className="text-[11px] font-medium text-[var(--status-healthy)]">
                         ● {ch.badge}
                       </span>
                     </div>

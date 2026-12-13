@@ -8,6 +8,7 @@ const DataTable = ({
   data = [],
   rowKey = (row, idx) => row.id ?? idx,
   onRowClick,
+  selectedIds = [],
   loading = false,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your search or filter criteria.",
@@ -16,6 +17,9 @@ const DataTable = ({
   accent = "violet",
   initialSort = null,
   stickyHeader = true,
+  tableLayout = "auto",
+  minTableWidth = "",
+  compactCells = false,
   footer,
 }) => {
   const [sortConfig, setSortConfig] = useState(initialSort);
@@ -81,10 +85,27 @@ const DataTable = ({
     return "text-left";
   };
 
+  const cellPad = compactCells ? "py-3 px-3" : "py-3.5 px-4";
+  const hasColGroup = columns.some((c) => c.colWidth);
+
   return (
     <div className="rounded-[14px] surface-raised overflow-hidden">
       <div className="overflow-x-auto max-h-[640px] scroll-fade-x">
-        <table className="w-full border-collapse text-sm">
+        <table
+          className={`w-full border-collapse text-sm ${
+            tableLayout === "fixed" ? "table-fixed" : "table-auto"
+          } ${minTableWidth}`}
+        >
+          {hasColGroup && (
+            <colgroup>
+              {columns.map((col) => (
+                <col
+                  key={`col-${col.key}`}
+                  style={col.colWidth ? { width: col.colWidth } : undefined}
+                />
+              ))}
+            </colgroup>
+          )}
           <thead
             className={
               stickyHeader
@@ -100,7 +121,7 @@ const DataTable = ({
                     key={col.key}
                     scope="col"
                     onClick={() => handleSort(col)}
-                    className={`py-3.5 px-4 micro-label whitespace-nowrap select-none ${alignClass(
+                    className={`${cellPad} micro-label whitespace-nowrap select-none ${alignClass(
                       col.align
                     )} ${
                       col.sortable
@@ -139,35 +160,57 @@ const DataTable = ({
           </thead>
 
           <tbody className="divide-y divide-[var(--border-subtle)]">
-            {sortedData.map((row, idx) => (
-              <tr
-                key={rowKey(row, idx)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`group/row relative transition-colors duration-150 ${
-                  onRowClick
-                    ? "cursor-pointer hover:bg-[var(--bg-overlay)]/85"
-                    : "hover:bg-[var(--bg-overlay)]/55"
-                }`}
-              >
-                {columns.map((col, cIdx) => (
-                  <td
-                    key={col.key}
-                    className={`relative py-3.5 px-4 text-sm text-[var(--text-primary)] ${alignClass(
-                      col.align
-                    )} ${col.className || ""}`}
-                  >
-                    {/* Sliding 2px left accent bar on row hover */}
-                    {cIdx === 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[var(--accent)] opacity-0 -translate-x-1 group-hover/row:opacity-100 group-hover/row:translate-x-0 transition-all duration-150"
-                      />
-                    )}
-                    {col.render ? col.render(row, idx) : row[col.key]}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {sortedData.map((row, idx) => {
+              const id = rowKey(row, idx);
+              const isSelected = Array.isArray(selectedIds) && selectedIds.includes(row.id);
+
+              return (
+                <tr
+                  key={id}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onRowClick(row);
+                          }
+                        }
+                      : undefined
+                  }
+                  className={`group/row relative transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent-ink)] focus-visible:-outline-offset-2 ${
+                    isSelected
+                      ? "bg-[var(--accent-soft)]"
+                      : onRowClick
+                      ? "cursor-pointer hover:bg-[var(--bg-overlay)]/85"
+                      : "hover:bg-[var(--bg-overlay)]/55"
+                  }`}
+                >
+                  {columns.map((col, cIdx) => (
+                    <td
+                      key={col.key}
+                      className={`relative ${cellPad} text-sm text-[var(--text-primary)] ${alignClass(
+                        col.align
+                      )} ${col.className || ""}`}
+                    >
+                      {/* Sliding 2px left accent bar on row hover / selection */}
+                      {cIdx === 0 && (
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[var(--accent-ink)] transition-all duration-150 ${
+                            isSelected
+                              ? "opacity-100 translate-x-0"
+                              : "opacity-0 -translate-x-1 group-hover/row:opacity-100 group-hover/row:translate-x-0"
+                          }`}
+                        />
+                      )}
+                      {col.render ? col.render(row, idx) : row[col.key]}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

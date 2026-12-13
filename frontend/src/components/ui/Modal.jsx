@@ -10,6 +10,8 @@ const Modal = ({
   icon: Icon,
   accentColor = "text-[var(--accent-ink)] bg-[var(--accent-soft)] border-[var(--accent-border)]",
   maxWidth = "max-w-lg",
+  stickyTop = null,
+  bodyClassName = "p-6 overflow-y-auto flex-1 bg-[var(--bg-raised)]/40",
   children,
   footer,
 }) => {
@@ -36,7 +38,7 @@ const Modal = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-md"
+            className="fixed inset-0 bg-black/65 backdrop-blur-md"
           />
 
           <motion.div
@@ -44,9 +46,9 @@ const Modal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative z-10 w-full ${maxWidth} max-h-[90vh] flex flex-col surface-overlay rounded-[20px] overflow-hidden`}
+            className={`relative z-10 w-full ${maxWidth} max-h-[88vh] flex flex-col surface-overlay rounded-[20px] overflow-hidden`}
           >
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--bg-raised)]/80">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--bg-raised)] shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 {Icon && (
                   <div className={`p-2 rounded-[10px] border shrink-0 ${accentColor}`}>
@@ -69,18 +71,22 @@ const Modal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="p-1.5 rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors cursor-pointer"
+                className="p-1.5 rounded-[8px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
               >
                 <X size={17} strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 bg-[var(--bg-raised)]/40">
-              {children}
-            </div>
+            {stickyTop && (
+              <div className="px-6 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] shrink-0">
+                {stickyTop}
+              </div>
+            )}
+
+            <div className={bodyClassName}>{children}</div>
 
             {footer && (
-              <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-raised)]/80 flex items-center justify-end gap-2.5">
+              <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-raised)] flex items-center justify-end gap-2.5 shrink-0">
                 {footer}
               </div>
             )}

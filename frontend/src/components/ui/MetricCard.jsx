@@ -52,13 +52,18 @@ function useCountUp(numericValue, enabled = true) {
     Number.isFinite(Number(numericValue));
 
   const target = hasNumeric ? Number(numericValue) : null;
-  const prevTargetRef = useRef(null);
+  const completedTargetRef = useRef(null);
+  const currentNumRef = useRef(0);
   const [displayNum, setDisplayNum] = useState(() => {
     if (!hasNumeric) return null;
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    return prefersReduced ? target : 0;
+    if (prefersReduced) {
+      currentNumRef.current = target;
+      return target;
+    }
+    return 0;
   });
 
   useEffect(() => {
@@ -69,19 +74,19 @@ function useCountUp(numericValue, enabled = true) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced) {
-      prevTargetRef.current = target;
+      completedTargetRef.current = target;
+      currentNumRef.current = target;
       setDisplayNum(target);
       return;
     }
 
-    // Do not re-animate when value is unchanged across re-renders
-    if (prevTargetRef.current === target) {
+    // Do not re-animate once this exact target value has already completed
+    if (completedTargetRef.current === target) {
+      setDisplayNum(target);
       return;
     }
 
-    const from = prevTargetRef.current === null ? 0 : prevTargetRef.current;
-    prevTargetRef.current = target;
-
+    const from = currentNumRef.current;
     const duration = 900;
     const start = performance.now();
     let rafId;
@@ -89,10 +94,14 @@ function useCountUp(numericValue, enabled = true) {
     const tick = (now) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayNum(from + (target - from) * eased);
+      const next = from + (target - from) * eased;
+      currentNumRef.current = next;
+      setDisplayNum(next);
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
+        completedTargetRef.current = target;
+        currentNumRef.current = target;
         setDisplayNum(target);
       }
     };
